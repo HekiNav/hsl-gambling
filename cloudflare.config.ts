@@ -4,7 +4,7 @@ export default defineConfig({
   worker: defineWorker({
     name: "hsl-gambling",
     entrypoint: "vinext/server/fetch-handler",
-    compatibilityDate: "2026-12-07",
+    compatibilityDate: "2026-10-01",
     compatibilityFlags: ["nodejs_compat"],
     assets: {
       htmlHandling: "none",
@@ -14,6 +14,9 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       IMAGES: bindings.images(),
+      DATABASE: bindings.d1({name: "hsl-gambling-db"}),
+      COOKIE_PASSWORD: bindings.secret()
     },
   }),
+
 });

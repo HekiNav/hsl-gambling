@@ -1,2 +1,5 @@
 allowBuilds:
-  workerd: set this to true or false
+  argon2: true
+  bcrypt: true
+  esbuild: true
+  workerd: true
