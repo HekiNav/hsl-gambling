@@ -1,6 +1,7 @@
 import { ReactNode } from "react"
 import Link from "vinext/shims/link"
 import { getPlainSession } from "../lib/session"
+import Button from "../components/button"
 
 export interface NavItem {
     path: string,
@@ -25,9 +26,9 @@ export default function NavBar() {
             </Link>
         )}
         <Link href="/login" className="ml-auto">
-            <button className="font-round font-medium text-xl text-blue bg-white px-2 py-1 rounded-full">
+            <Button slim className="bg-white text-blue! min-w-min!">
                 Log in
-            </button>
+            </Button>
         </Link>
     </nav>
 }

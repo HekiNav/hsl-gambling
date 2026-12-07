@@ -2,6 +2,14 @@ import * as z from 'zod'
 
 export const SignupFormSchema = z.object({
     email: z.email({ error: 'Please enter a valid email.' }).trim(),
+    username: z
+        .string()
+        .min(1, { message: "Please provide a username" })
+        .max(50, { message: "Username cannot exceed 50 characters" })
+        .regex(
+            /^[a-zA-Z0-9]{6,20}$/,
+            "Username must not contain special characters or uppercase letters"
+        ).trim(),
     password: z
         .string()
         .min(8, { error: 'Be at least 8 characters long' })
@@ -16,28 +24,31 @@ export const SignupFormSchema = z.object({
 export type Role = "user" | "admin"
 
 export type SignupFormState =
-    | {
+    {
         errors?: {
             email?: string[]
             password?: string[]
+            username?: string[]
         }
         message?: string
+        payload?: FormData
     }
     | undefined
 
 
 export const LoginFormSchema = z.object({
-    email: z.email({ error: 'Please enter a valid email.' }).trim(),
-    password: z.string({error: "Please provide a password"})
+    email: z.email({ error: 'Please enter a valid email or username.' }).trim().or(z.string()),
+    password: z.string({ error: "Please provide a password" })
 })
 
 
 export type LoginFormState =
-    | {
+    {
         errors?: {
             email?: string[]
-            password?: string[]
+            password?: string[],
         }
         message?: string
+        payload?: FormData
     }
     | undefined

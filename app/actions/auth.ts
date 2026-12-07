@@ -1,9 +1,9 @@
 "use server"
-import { LoginFormState, SignupFormSchema, SignupFormState } from "@/app/lib/defs"
+import { LoginFormSchema, LoginFormState, SignupFormSchema, SignupFormState } from "@/app/lib/defs"
 import * as z from 'zod'
 import getDB from "../lib/db"
 import { usersTable } from "../db/schema"
-import * as argon2 from "argon2"
+import * as crypto from "node:crypto"
 import { getSession } from "../lib/session"
 import { redirect } from "next/navigation"
 
@@ -21,7 +21,7 @@ export async function signup(state: SignupFormState, formData: FormData): Promis
 
     const { email, password } = validatedFields.data
 
-    const hashedPassword = await argon2.hash(password)
+    const hashedPassword = await hash(password)
 
     const db = getDB()
 
@@ -49,14 +49,15 @@ export async function signup(state: SignupFormState, formData: FormData): Promis
 }
 
 export async function login(state: LoginFormState, formData: FormData): Promise<LoginFormState> {
-    const validatedFields = SignupFormSchema.safeParse({
+    const validatedFields = LoginFormSchema.safeParse({
         email: formData.get('email'),
         password: formData.get('password'),
     })
 
     if (!validatedFields.success) {
         return {
-            errors: Object.entries(z.treeifyError(validatedFields.error).properties || {}).reduce((p, [k, v]) => ({ ...p, [k]: v.errors }), {})
+            errors: Object.entries(z.treeifyError(validatedFields.error).properties || {}).reduce((p, [k, v]) => ({ ...p, [k]: v.errors }), {}),
+            payload: formData
         }
     }
 
@@ -69,16 +70,20 @@ export async function login(state: LoginFormState, formData: FormData): Promise<
     })
 
     if (!user) {
+        formData.delete("password")
         return {
-            message: "Invalid username or password"
+            message: "Invalid username or password",
+            payload: formData
         }
     }
 
-    const success = await argon2.verify(user.password, password)
+    const success = await verify(user.password, password)
 
     if (!success) {
+        formData.delete("password")
         return {
-            message: "Invalid username or password"
+            message: "Invalid username or password",
+            payload: formData
         }
     }
 
@@ -95,4 +100,25 @@ export async function logout() {
     const session = await getSession();
     session.destroy();
     redirect("/login");
+}
+
+
+async function hash(password: string): Promise<string> {
+    return new Promise((resolve, reject) => {
+        const salt = crypto.randomBytes(16).toString("hex")
+        crypto.scrypt(password, salt, 64, (err, derivedKey) => {
+            if (err) reject(err);
+            resolve(salt + ":" + derivedKey.toString('hex'))
+        });
+    })
+}
+
+async function verify(password: string, hash: string) {
+    return new Promise((resolve, reject) => {
+        const [salt, key] = hash.split(":")
+        crypto.scrypt(password, salt, 64, (err, derivedKey) => {
+            if (err) reject(err);
+            resolve(key == derivedKey.toString('hex'))
+        });
+    })
 }

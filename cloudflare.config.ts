@@ -14,7 +14,7 @@ export default defineConfig({
     env: {
       ASSETS: bindings.assets(),
       IMAGES: bindings.images(),
-      DATABASE: bindings.d1({name: "hsl-gambling-db"}),
+      DATABASE: bindings.d1({ name: "hsl-gambling-db", dev: { remote: true }, id: process.env.CLOUDFLARE_DATABASE_ID }),
       COOKIE_PASSWORD: bindings.secret()
     },
   }),

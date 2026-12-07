@@ -187,8 +187,8 @@
 
 
 @theme {
-  --font-round: "Gotham Rounded";
-  --font-narrow: "Gotham XNarrow";
+  --font-round: "gothamRounded";
+  --font-narrow: "gothamXNarrow";
   --color-blue: #007AC9;
   --color-pink: #F092CD;
   --color-green: #00985F;
@@ -205,7 +205,9 @@
   --color-background: #E8FAFF;
   --color-80: #333333;
   --color-40: #666666;
-  --color-40: #DDDDDC;
+  --color-30: #888888;
+  --color-10: #DDDDDC;
+  --color-5: #f8fafc;
 }
 
 body {

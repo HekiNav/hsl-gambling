@@ -17,7 +17,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
 
   return (
     <html lang="en" className={gothamXNarrow.className + gothamRounded.className}>
-      <body className="bg-10">
+      <body className="bg-5">
         <SessionProvider session={session}>
           <NavBar></NavBar>
         </SessionProvider>

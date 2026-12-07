@@ -1,0 +1,1 @@
+ALTER TABLE `users_table` ADD `username` text NOT NULL;
