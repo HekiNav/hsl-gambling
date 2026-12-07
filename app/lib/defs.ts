@@ -7,8 +7,8 @@ export const SignupFormSchema = z.object({
         .min(1, { message: "Please provide a username" })
         .max(50, { message: "Username cannot exceed 50 characters" })
         .regex(
-            /^[a-zA-Z0-9]{6,20}$/,
-            "Username must not contain special characters or uppercase letters"
+            /^[a-zA-Z0-9]+$/,
+            "Username must not contain special characters or spaces"
         ).trim(),
     password: z
         .string()
@@ -37,7 +37,19 @@ export type SignupFormState =
 
 
 export const LoginFormSchema = z.object({
-    email: z.email({ error: 'Please enter a valid email or username.' }).trim().or(z.string()),
+    email: z
+        .email({ error: 'Please enter a valid email or username.' })
+        .trim()
+        .or(
+            z
+                .string()
+                .min(1, { message: "Please provide a username" })
+                .max(50, { message: "Username cannot exceed 50 characters" })
+                .regex(
+                    /^[a-zA-Z0-9]+$/,
+                    "Username must not contain special characters or spaces"
+                ).trim()
+        ),
     password: z.string({ error: "Please provide a password" })
 })
 

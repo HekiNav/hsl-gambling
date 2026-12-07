@@ -4,8 +4,12 @@ import PageCard from "../components/pageCard";
 import { SignupForm } from "../ui/signup";
 import { LoginForm } from "../ui/login";
 import Button from "../components/button";
+import { useSession } from "../hooks/session";
+import { redirect } from "vinext/shims/navigation-errors";
 
 export default function LoginPage() {
+    const session = useSession()
+    if (session.isLoggedIn) redirect("/")
     const [signUp, setSignUp] = useState<boolean>(false)
     return <>
         <PageCard>

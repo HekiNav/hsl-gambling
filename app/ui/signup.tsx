@@ -12,11 +12,11 @@ export function SignupForm() {
     <form action={formAction}>
       <div className="mt-4">
         <Input label="Email" id="email" defaultValue={state?.payload?.get("email") as string | undefined} autoComplete="email" name="email" type="email" />
-        <p className="text-error">{state?.errors?.email}</p>
+        <p className="text-error">{state?.errors?.email?.join(", ")}</p>
       </div>
       <div className="mt-4">
         <Input label="Username" id="username" defaultValue={state?.payload?.get("username") as string | undefined} autoComplete="username" name="username" type="username" />
-        <p className="text-error">{state?.errors?.username}</p>
+        <p className="text-error">{state?.errors?.username?.join(", ")}</p>
       </div>
       <div className="mt-4">
         <Input label="Password" id="password" defaultValue={state?.payload?.get("password") as string | undefined} name="password" type="password" />
@@ -28,7 +28,7 @@ export function SignupForm() {
         </div>}
       </div>
       <p className="mt-4">{state?.message}</p>
-      <Button className="mt-4" disabled={pending} type="submit">Sign up</Button>
+      <Button className="mt-4" loading={pending} type="submit">Sign up</Button>
     </form>
   )
 }

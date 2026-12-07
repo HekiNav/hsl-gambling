@@ -3,3 +3,6 @@ allowBuilds:
   bcrypt: true
   esbuild: true
   workerd: true
+permissions:
+  drizzle-kit:
+    skills: false

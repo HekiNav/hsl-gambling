@@ -7,6 +7,11 @@ import { getPlainSession } from "./lib/session";
 import { gothamRounded, gothamXNarrow } from "./lib/font";
 import { env } from "cloudflare:workers";
 
+import { config } from '@fortawesome/fontawesome-svg-core'
+import '@fortawesome/fontawesome-svg-core/styles.css'
+config.autoAddCss = false
+
+
 /* export const metadata: Metadata = {
   title: "HSl Gambling",
   description: "",
@@ -20,9 +25,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <body className="bg-5">
         <SessionProvider session={session}>
           <NavBar></NavBar>
+          {children}
         </SessionProvider>
-
-        {children}
       </body>
     </html>
   );

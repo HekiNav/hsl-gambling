@@ -11,8 +11,8 @@ export function LoginForm() {
   return (
     <form action={formAction}>
       <div className="mt-4">
-        <Input label="Email or username" id="email" defaultValue={state?.payload?.get("email") as string | undefined} autoComplete="email" name="email" type="email" />
-        <p className="text-error">{state?.errors?.email}</p>
+        <Input label="Email or username" id="email" defaultValue={state?.payload?.get("email") as string | undefined} autoComplete="email" name="email" type="username" />
+        <p className="text-error">{state?.errors?.email?.join(", ")}</p>
       </div>
       <div className="mt-4">
         <Input label="Password" id="password" defaultValue={state?.payload?.get("password") as string | undefined} name="password" type="password" />
@@ -24,7 +24,7 @@ export function LoginForm() {
         </div>}
       </div>
       <p className="mt-4">{state?.message}</p>
-      <Button className="mt-4" disabled={pending} type="submit">Log in</Button>
+      <Button className="mt-4" loading={pending} type="submit">Log in</Button>
     </form>
   )
 }

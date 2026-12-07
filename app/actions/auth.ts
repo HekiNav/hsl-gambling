@@ -11,25 +11,55 @@ export async function signup(state: SignupFormState, formData: FormData): Promis
     const validatedFields = SignupFormSchema.safeParse({
         email: formData.get('email'),
         password: formData.get('password'),
+        username: formData.get('username')
     })
 
     if (!validatedFields.success) {
         return {
-            errors: Object.entries(z.treeifyError(validatedFields.error).properties || {}).reduce((p, [k, v]) => ({ ...p, [k]: v.errors }), {})
+            errors: Object.entries(z.treeifyError(validatedFields.error).properties || {}).reduce((p, [k, v]) => ({ ...p, [k]: v.errors }), {}),
+            payload: formData
         }
     }
 
-    const { email, password } = validatedFields.data
+    const { email, password, username } = validatedFields.data
 
-    const hashedPassword = await hash(password)
 
     const db = getDB()
+
+
+    const existingUser = await db.query.usersTable.findFirst({
+        where: {
+            OR: [
+                { email: email },
+                { username: username }
+            ]
+        }
+    })
+
+    if (existingUser?.email == email) {
+        return {
+            errors: {
+                email: ["Email is already in use"],
+            },
+            payload: formData
+        }
+    } else if (existingUser?.username == username) {
+        return {
+            errors: {
+                username: ["Username is taken"],
+            },
+            payload: formData
+        }
+    }
+
+    const hashedPassword = await hash(password)
 
     const data = await db
         .insert(usersTable)
         .values({
             email,
-            password: hashedPassword
+            password: hashedPassword,
+            username
         }).returning()
 
     const user = data[0]
@@ -44,8 +74,10 @@ export async function signup(state: SignupFormState, formData: FormData): Promis
     session.userId = user.id;
     session.email = user.email;
     session.role = user.role;
+    session.username = user.username;
     session.isLoggedIn = true;
     await session.save();
+    redirect("/")
 }
 
 export async function login(state: LoginFormState, formData: FormData): Promise<LoginFormState> {
@@ -65,9 +97,15 @@ export async function login(state: LoginFormState, formData: FormData): Promise<
 
     const db = getDB()
 
+    console.log(email)
+
     const user = await db.query.usersTable.findFirst({
-        where: {email}
+        where: {
+            OR: [{ email: email }, { username: email }]
+        }
     })
+
+    console.log(user)
 
     if (!user) {
         formData.delete("password")
@@ -77,7 +115,7 @@ export async function login(state: LoginFormState, formData: FormData): Promise<
         }
     }
 
-    const success = await verify(user.password, password)
+    const success = await verify(password, user.password)
 
     if (!success) {
         formData.delete("password")
@@ -91,8 +129,10 @@ export async function login(state: LoginFormState, formData: FormData): Promise<
     session.userId = user.id;
     session.email = user.email;
     session.role = user.role;
+    session.username = user.username;
     session.isLoggedIn = true;
     await session.save();
+    redirect("/login");
 }
 
 
@@ -113,11 +153,12 @@ async function hash(password: string): Promise<string> {
     })
 }
 
-async function verify(password: string, hash: string) {
+async function verify(password: string, hash: string): Promise<boolean> {
     return new Promise((resolve, reject) => {
         const [salt, key] = hash.split(":")
         crypto.scrypt(password, salt, 64, (err, derivedKey) => {
             if (err) reject(err);
+            console.log(key, derivedKey)
             resolve(key == derivedKey.toString('hex'))
         });
     })

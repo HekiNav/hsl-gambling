@@ -7,7 +7,7 @@ export const usersTable = sqliteTable("users_table", {
   username: text().notNull(),
   password: text().notNull(),
   role: text().$type<Role>().default("user").notNull(),
-  createdAt: blob().$defaultFn(() => Temporal.Now.instant().epochNanoseconds).notNull(),
+  createdAt: int().$defaultFn(() => Date.now()).notNull(),
 });
 
 
