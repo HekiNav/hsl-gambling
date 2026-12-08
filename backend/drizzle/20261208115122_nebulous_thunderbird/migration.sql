@@ -1,0 +1,1 @@
+ALTER TABLE "trips" ALTER COLUMN "routeId" DROP NOT NULL;

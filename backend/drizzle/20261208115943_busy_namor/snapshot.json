@@ -1,0 +1,63 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "906f7b9d-edfd-40be-aa33-8fd65de39cb9",
+  "prevIds": [
+    "5de9b0b1-1e0a-42b0-b3b1-d90e6ccc3cc1"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "events",
+        "lat"
+      ],
+      "writes": [
+        "s|colprop|public.events.lat.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|col|public.events.lat"
+      ],
+      "sqlHash": "6dbcf0cebed878cc"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "events",
+        "lng"
+      ],
+      "writes": [
+        "s|colprop|public.events.lng.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|col|public.events.lng"
+      ],
+      "sqlHash": "a0b31c5f001f3efe"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"events\",\"lat\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"events\",\"lng\"]",
+      "set": {
+        "notNull": false
+      }
+    }
+  ]
+}

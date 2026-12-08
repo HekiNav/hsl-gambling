@@ -1,5 +1,8 @@
 import * as mqtt from "mqtt"
-import type { eventType } from "./db/schema.js";
+import { eventsTable, shapePointsTable, shapesTable, tripsTable, type eventType } from "./db/schema.js";
+import { db } from "./db.js";
+import { eq, sql } from "drizzle-orm";
+import { decode, encode, type EncodingConfig } from "./encoding.js";
 
 type ExactlyOneOf<K extends PropertyKey, T, All extends PropertyKey = K> =
   K extends PropertyKey
@@ -37,6 +40,7 @@ export interface HFPData {
   label: string
   ttarr?: string
   ttdep?: string
+  "tlp-decision": "ACK" | "NAK"
 }
 
 const client = mqtt.connect("mqtt://mqtt.hsl.fi");
@@ -45,30 +49,127 @@ let msgCount = 0
 
 client.on("connect", () => {
   client.subscribe("/hfp/v2/journey/ongoing/#", (err) => {
+    if (err) throw err
+    console.log(`[INGEST] Connected MQTT`)
   });
 });
 
-const seenJunctions: Map<string, Set<number>> = new Map()
+const ongoingTrips = new Set<string>()
 
-client.on("message", (topic, message) => {
+setInterval(() => {
+  if (!ongoingTrips.size) return
+  compactShapes()
+}, 60_000)
+
+client.on("message", async (topic, message) => {
   try {
     const json: HFPMessage = JSON.parse(message.toString())
     const [type, data] = Object.entries(json)[0]! as [HFPDataType, HFPData]
 
     const tripId = `${data.route}/${data.oday}/${data.start}`
 
+    if (!ongoingTrips.has(tripId)) {
+      const dbTrip = await db.query.tripsTable.findFirst({ where: { tripId }, columns: { tripId: true } })
+      if (!dbTrip) {
+        await db.insert(tripsTable).values({
+          operatingDay: data.oday || new Date().toISOString(),
+          operator: data.oper,
+          routeId: data.route,
+          startTime: data.start || new Date().toISOString(),
+          tripId,
+          vehicleId: data.veh
+        })
+      }
+      ongoingTrips.add(tripId)
+    }
+
     if (type == "VP") {
-      //console.log("VP")
+      await db.insert(shapePointsTable).values({
+        lat: data.lat!,
+        lng: data.long!,
+        timestamp: new Date(data.tst),
+        receivedAt: new Date(),
+        tripId,
+        heading: data.hdg,
+        speed: data.spd
+      })
     } else if (type != "DUE" && type != "ARR" && type != "DEP" && type != "PDE" && type != "DOC" && type != "TLR") {
       if (type == "VJOUT") {
-        seenJunctions.delete(tripId)
-      } else if (type == "TLA") {
-
+        ongoingTrips.delete(tripId)
       }
-      msgCount++
-      console.log(msgCount, type)
+      await db.insert(eventsTable).values({
+        eventType: type.toLowerCase() as Lowercase<typeof type>,
+        lat: data.lat,
+        lng: data.long,
+        timestamp: new Date(data.tst),
+        tripId,
+        stopId: data.stop || null,
+        trafficLightAcknowledged: data["tlp-decision"] ? data["tlp-decision"] == "ACK" : null
+      })
     }
   } catch (error) {
 
   }
 });
+
+export const encodingConfig: EncodingConfig<"lat" | "lng" | "time" | "speed" | "heading"> = {
+  lat: {
+    scale: 1e5
+  },
+  lng: {
+    scale: 1e5
+  },
+  heading: {
+    scale: 1,
+    wrap: 360
+  },
+  speed: {
+    scale: 10
+  },
+  time: {
+    scale: 1
+  }
+}
+
+/**
+ * Converts latlng points with properties to an encoded string to save space
+ */
+export async function compactShapes() {
+  const idle = await db
+    .select({ tripId: shapePointsTable.tripId })
+    .from(shapePointsTable)
+    .groupBy(shapePointsTable.tripId)
+    .having(sql`max(${shapePointsTable.receivedAt}) < now() - interval '5 minutes'`)
+
+  console.log(`[INGEST] Compressing ${idle.length}`)
+  
+  for (const { tripId } of idle) {
+    await db.transaction(async tx => {
+      const rows = await tx.delete(shapePointsTable)
+        .where(eq(shapePointsTable.tripId, tripId))
+        .returning()
+      if (!rows.length) return
+
+      const [existing] = await tx.select().from(shapesTable)
+        .where(eq(shapesTable.tripId, tripId))
+        .for("update")
+
+      const byTime = new Map((existing ? decode(existing.data, encodingConfig) : []).map(p => [p.time, p]))
+      for (const { lat, lng, speed, heading, timestamp } of rows) {
+        const time = Math.round(timestamp.getTime() / 1000)
+        byTime.set(time, { lat, lng, speed, heading, time })
+      }
+      const points = [...byTime.values()].sort((a, b) => a.time - b.time)
+
+      const shape = {
+        tripId,
+        maxSpeed: points.reduce((max, p) => Math.max(max, p.speed), 0),
+        startTime: new Date(points[0]!.time * 1000),
+        endTime: new Date(points.at(-1)!.time * 1000),
+        data: encode(points, encodingConfig),
+      }
+      await tx.insert(shapesTable).values(shape)
+        .onConflictDoUpdate({ target: shapesTable.tripId, set: shape })
+    })
+  }
+}
