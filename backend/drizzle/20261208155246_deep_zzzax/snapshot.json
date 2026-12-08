@@ -1,0 +1,164 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "5afd5a7f-552a-4086-86db-593de20f29cc",
+  "prevIds": [
+    "8063d3eb-06cf-4a62-ab9d-95fa47ee9b43"
+  ],
+  "footprints": [
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "events",
+        "id"
+      ],
+      "writes": [
+        "s|col|public.events.id",
+        "n|col|public.events.id",
+        "e|col|public.events.id"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "add_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "shapePoints",
+        "id"
+      ],
+      "writes": [
+        "s|col|public.shapePoints.id",
+        "n|col|public.shapePoints.id",
+        "e|col|public.shapePoints.id"
+      ],
+      "reads": [
+        "n|tbl|public.shapePoints",
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "alter_pk",
+      "statementTarget": [
+        "table",
+        "public",
+        "events"
+      ],
+      "writes": [
+        "s|pk|public.events"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|col|public.events.id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.events.timestamp.tripId"
+      ],
+      "sqlHash": "e263f5d85cc4c415"
+    },
+    {
+      "statementType": "alter_pk",
+      "statementTarget": [
+        "table",
+        "public",
+        "shapePoints"
+      ],
+      "writes": [
+        "s|pk|public.shapePoints"
+      ],
+      "reads": [
+        "n|tbl|public.shapePoints",
+        "n|sch|public",
+        "n|col|public.shapePoints.id"
+      ],
+      "sharedWrites": [
+        "e|uniqueness|public.shapePoints.timestamp.tripId"
+      ],
+      "sqlHash": "5fb19352b0491ed8"
+    },
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "events",
+        "tripId"
+      ],
+      "writes": [
+        "s|colprop|public.events.tripId.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|col|public.events.tripId"
+      ],
+      "sqlHash": "dd58412a4a166215"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "events",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "create",
+      "row": {
+        "schema": "public",
+        "table": "shapePoints",
+        "name": "id",
+        "type": "uuid",
+        "typeSchema": null,
+        "notNull": true,
+        "dimensions": 0,
+        "default": "gen_random_uuid()",
+        "generated": null,
+        "identity": null,
+        "entityType": "columns"
+      }
+    },
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"events\",\"tripId\"]",
+      "set": {
+        "notNull": false
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"events\",\"events_pkey\"]",
+      "set": {
+        "columns": [
+          "id"
+        ]
+      }
+    },
+    {
+      "op": "alter",
+      "key": "pks\u0000[\"public\",\"shapePoints\",\"shapePoints_pkey\"]",
+      "set": {
+        "columns": [
+          "id"
+        ]
+      }
+    }
+  ]
+}

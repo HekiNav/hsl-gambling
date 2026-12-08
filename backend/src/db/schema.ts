@@ -1,4 +1,4 @@
-import { doublePrecision, smallint } from "drizzle-orm/cockroach-core";
+import { doublePrecision, smallint, uuid } from "drizzle-orm/cockroach-core";
 import { date, integer, pgEnum, pgTable, time, timestamp, text, real, primaryKey, boolean } from "drizzle-orm/pg-core";
 
 export const eventType = pgEnum("EventType", ["ars", "pas", "wait", "doo", "tla", "da", "dout", "ba", "bout", "vja", "vjout"])
@@ -21,19 +21,19 @@ export const shapesTable = pgTable("shapes", {
 })
 
 export const shapePointsTable = pgTable("shapePoints", {
+    id: uuid().defaultRandom().primaryKey(),
     tripId: text().notNull().references(() => tripsTable.tripId),
     timestamp: timestamp({withTimezone: true}).notNull(),
     receivedAt: timestamp({withTimezone: true}).notNull(),
     lat: doublePrecision().notNull(),
     lng: doublePrecision().notNull(),
-    speed: real().notNull(),
-    heading: smallint().notNull(),
-}, p => [
-    primaryKey({ columns: [p.tripId, p.timestamp] })
-])
+    speed: real().default(-1).notNull(),
+    heading: smallint().default(0).notNull(),
+})
 
 export const eventsTable = pgTable("events", {
-    tripId: text().primaryKey().references(() => tripsTable.tripId),
+    id: uuid().defaultRandom().primaryKey(),
+    tripId: text().references(() => tripsTable.tripId),
     eventType: eventType().notNull(),
     stopId: text(),
     trafficLightAcknowledged: boolean(),

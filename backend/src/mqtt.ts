@@ -54,10 +54,17 @@ client.on("connect", () => {
   });
 });
 
+client.on("disconnect", () => {
+  console.error("[INGEST] Disconnected")
+})
+
+client.on("reconnect", () => {
+  console.error("[INGEST] Reconnecting")
+})
+
 const ongoingTrips = new Set<string>()
 
 setInterval(() => {
-  if (!ongoingTrips.size) return
   compactShapes()
 }, 60_000)
 
@@ -78,12 +85,13 @@ client.on("message", async (topic, message) => {
           startTime: data.start || new Date().toISOString(),
           tripId,
           vehicleId: data.veh
-        })
+        }).onConflictDoNothing()
       }
       ongoingTrips.add(tripId)
     }
 
     if (type == "VP") {
+      if (!data.lat || !data.long || !data.spd || !data.hdg) return
       await db.insert(shapePointsTable).values({
         lat: data.lat!,
         lng: data.long!,
@@ -108,7 +116,7 @@ client.on("message", async (topic, message) => {
       })
     }
   } catch (error) {
-
+    console.error(error)
   }
 });
 

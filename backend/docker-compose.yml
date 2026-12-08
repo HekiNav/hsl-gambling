@@ -17,17 +17,23 @@ services:
       - POSTGRES_DB=hsl-gambling
 
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "postgres"]
+      test: [ "CMD", "pg_isready", "-U", "postgres" ]
       interval: 10s
       timeout: 5s
       retries: 5
   app:
+    container_name: hsl-gambling-api
     build: .
     ports:
       - "${API_PORT}:${API_PORT}"
     volumes:
-      - .:/
-      - /node_modules
+      - .:/home/unto/hsl-gambling-app/
+    environment:
+      - API_PORT=${API_PORT}
+      - POSTGRES_PORT=5432
+      - POSTGRES_HOST=db
+      - POSTGRES_USER=${POSTGRES_USER}
+      - POSTGRES_PASSWORD=${POSTGRES_PASSWORD}
 
 volumes:
   hsl-gambling-data:
