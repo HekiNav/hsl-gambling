@@ -73,6 +73,8 @@ client.on("message", async (topic, message) => {
     const json: HFPMessage = JSON.parse(message.toString())
     const [type, data] = Object.entries(json)[0]! as [HFPDataType, HFPData]
 
+    if (!data.route || !data.start || !data.oday) return
+
     const tripId = `${data.route}/${data.oday}/${data.start}`
 
     if (!ongoingTrips.has(tripId)) {
