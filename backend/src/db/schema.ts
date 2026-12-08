@@ -1,7 +1,7 @@
 import { doublePrecision, smallint } from "drizzle-orm/cockroach-core";
 import { date, integer, pgEnum, pgTable, time, timestamp, text, real, primaryKey } from "drizzle-orm/pg-core";
 
-export const eventType = pgEnum("EventType", ["due", "arr", "dep", "ars", "pde", "pas", "wait", "doo", "doc", "tlr", "tla", "da", "dout", "ba", "bout", "vja", "vjout"])
+export const eventType = pgEnum("EventType", ["ars", "pas", "wait", "doo", "tla", "da", "dout", "ba", "bout", "vja", "vjout"])
 
 export const tripsTable = pgTable("trips", {
     tripId: text().primaryKey(),
