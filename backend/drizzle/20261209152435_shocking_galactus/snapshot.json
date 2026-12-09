@@ -1,0 +1,41 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "231b5b20-9b27-4a63-bd17-7f57f1a25fac",
+  "prevIds": [
+    "f0e1f719-b587-470e-86aa-ec895309c6a8"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trips",
+        "transportMode"
+      ],
+      "writes": [
+        "s|colprop|public.trips.transportMode.type",
+        "s|colprop|public.trips.transportMode.default"
+      ],
+      "reads": [
+        "n|tbl|public.trips",
+        "n|sch|public",
+        "n|col|public.trips.transportMode",
+        "n|enum|public.TransportMode"
+      ],
+      "sqlHash": "a27c495384abbe1c"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"trips\",\"transportMode\"]",
+      "set": {
+        "type": "TransportMode",
+        "typeSchema": "public"
+      }
+    }
+  ]
+}

@@ -2,6 +2,7 @@ import { doublePrecision, smallint, uuid } from "drizzle-orm/cockroach-core";
 import { date, integer, pgEnum, pgTable, time, timestamp, text, real, primaryKey, boolean } from "drizzle-orm/pg-core";
 
 export const eventType = pgEnum("EventType", ["ars", "pas", "wait", "doo", "tla", "da", "dout", "ba", "bout", "vja", "vjout"])
+export const transportMode = pgEnum("TransportMode", ["bus", "tram", "train", "ferry", "metro", "ubus"])
 
 export const tripsTable = pgTable("trips", {
     tripId: text().primaryKey(),
@@ -9,22 +10,23 @@ export const tripsTable = pgTable("trips", {
     operatingDay: date({ mode: "date" }).notNull(),
     routeId: text(),
     operator: integer().notNull(),
-    vehicleId: integer().notNull()
+    vehicleId: integer().notNull(),
+    transportMode: transportMode().notNull()
 })
 
 export const shapesTable = pgTable("shapes", {
     tripId: text().primaryKey().references(() => tripsTable.tripId),
     maxSpeed: real().notNull(),
-    startTime: timestamp({withTimezone: true}).notNull(),
-    endTime: timestamp({withTimezone: true}).notNull(),
+    startTime: timestamp({ withTimezone: true }).notNull(),
+    endTime: timestamp({ withTimezone: true }).notNull(),
     data: text().notNull()
 })
 
 export const shapePointsTable = pgTable("shapePoints", {
     id: uuid().defaultRandom().primaryKey(),
     tripId: text().notNull().references(() => tripsTable.tripId),
-    timestamp: timestamp({withTimezone: true}).notNull(),
-    receivedAt: timestamp({withTimezone: true}).notNull(),
+    timestamp: timestamp({ withTimezone: true }).notNull(),
+    receivedAt: timestamp({ withTimezone: true }).notNull(),
     lat: doublePrecision().notNull(),
     lng: doublePrecision().notNull(),
     speed: real().default(-1).notNull(),
@@ -37,7 +39,7 @@ export const eventsTable = pgTable("events", {
     eventType: eventType().notNull(),
     stopId: text(),
     trafficLightAcknowledged: boolean(),
-    timestamp: timestamp({withTimezone: true}).notNull(),
+    timestamp: timestamp({ withTimezone: true }).notNull(),
     lat: doublePrecision(),
     lng: doublePrecision(),
 })

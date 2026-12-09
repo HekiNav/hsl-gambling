@@ -69,6 +69,7 @@ setInterval(() => {
 }, 60_000)
 
 client.on("message", async (topic, message) => {
+  const [_, prefix, version, journey_type, temporal_type, event_type, transport_mode, operator_id, vehicle_number, route_id, direction_id, headsign, start_time, next_stop, geohash_level, geohash, sid] = topic.split("/")
   try {
     const json: HFPMessage = JSON.parse(message.toString())
     const [type, data] = Object.entries(json)[0]! as [HFPDataType, HFPData]
@@ -86,6 +87,7 @@ client.on("message", async (topic, message) => {
           routeId: data.route,
           startTime: data.start || new Date().toISOString(),
           tripId,
+          transportMode: transport_mode as "bus" | "tram" | "train" | "ferry" | "metro" | "ubus",
           vehicleId: data.veh
         }).onConflictDoNothing()
       }
@@ -152,7 +154,7 @@ export async function compactShapes() {
     .having(sql`max(${shapePointsTable.receivedAt}) < now() - interval '10 minutes'`)
 
   console.log(`[INGEST] Compressing ${idle.length}`)
-  
+
   for (const { tripId } of idle) {
     await db.transaction(async tx => {
       const rows = await tx.delete(shapePointsTable)

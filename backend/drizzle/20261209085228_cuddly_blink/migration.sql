@@ -1,1 +1,0 @@
-ALTER TABLE "trips" ALTER COLUMN "startTime" SET DATA TYPE time with time zone USING "startTime"::time with time zone;

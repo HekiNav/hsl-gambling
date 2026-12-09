@@ -2,7 +2,7 @@
   "type": "base",
   "version": "10",
   "dialect": "postgres",
-  "id": "8063d3eb-06cf-4a62-ab9d-95fa47ee9b43",
+  "id": "f0e1f719-b587-470e-86aa-ec895309c6a8",
   "prevIds": [
     "00000000-0000-0000-0000-000000000000"
   ],
@@ -19,6 +19,23 @@
         "n|enum|public.EventType",
         "e|enum|public.EventType",
         "n|type|public.EventType"
+      ],
+      "reads": [
+        "n|sch|public"
+      ]
+    },
+    {
+      "statementType": "create_enum",
+      "statementTarget": [
+        "enum",
+        "public",
+        "TransportMode"
+      ],
+      "writes": [
+        "s|enum|public.TransportMode",
+        "n|enum|public.TransportMode",
+        "e|enum|public.TransportMode",
+        "n|type|public.TransportMode"
       ],
       "reads": [
         "n|sch|public"
@@ -216,11 +233,37 @@
     },
     {
       "schema": "public",
+      "name": "TransportMode",
+      "values": [
+        "bus",
+        "tram",
+        "train",
+        "ferry",
+        "metro",
+        "ubus"
+      ],
+      "entityType": "enums"
+    },
+    {
+      "schema": "public",
+      "table": "events",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
       "table": "events",
       "name": "tripId",
       "type": "text",
       "typeSchema": null,
-      "notNull": true,
+      "notNull": false,
       "dimensions": 0,
       "default": null,
       "generated": null,
@@ -308,6 +351,19 @@
     {
       "schema": "public",
       "table": "shapePoints",
+      "name": "id",
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "gen_random_uuid()",
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "shapePoints",
       "name": "tripId",
       "type": "text",
       "typeSchema": null,
@@ -378,7 +434,7 @@
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
-      "default": null,
+      "default": "-1",
       "generated": null,
       "identity": null,
       "entityType": "columns"
@@ -391,7 +447,7 @@
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
-      "default": null,
+      "default": "0",
       "generated": null,
       "identity": null,
       "entityType": "columns"
@@ -478,7 +534,7 @@
       "schema": "public",
       "table": "trips",
       "name": "startTime",
-      "type": "time",
+      "type": "time with time zone",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
@@ -531,6 +587,19 @@
       "table": "trips",
       "name": "vehicleId",
       "type": "integer",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "entityType": "columns"
+    },
+    {
+      "schema": "public",
+      "table": "trips",
+      "name": "transportMode",
+      "type": "text",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
@@ -595,8 +664,7 @@
       "table": "events",
       "name": "events_pkey",
       "columns": [
-        "tripId",
-        "timestamp"
+        "id"
       ],
       "nameExplicit": false,
       "entityType": "pks"
@@ -606,8 +674,7 @@
       "table": "shapePoints",
       "name": "shapePoints_pkey",
       "columns": [
-        "tripId",
-        "timestamp"
+        "id"
       ],
       "nameExplicit": false,
       "entityType": "pks"
