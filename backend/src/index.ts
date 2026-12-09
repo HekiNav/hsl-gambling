@@ -1,7 +1,7 @@
 import express from "express"
 import "./mqtt.js"
 import { db } from "./db.js"
-import { and, asc, between, desc, eq, inArray, ne, not, SQL, sql } from "drizzle-orm"
+import { and, asc, between, desc, eq, inArray, min, ne, not, SQL, sql } from "drizzle-orm"
 import { shapesTable, transportMode, tripsTable } from "./db/schema.js"
 import { alias } from "drizzle-orm/pg-core"
 
@@ -43,7 +43,7 @@ app.get("/trips", async (req, res) => {
         if (req.query.transportMode !== undefined) query.where = { ...(query.where as object), transportMode: req.query.transportMode.toString() as typeof transportMode.enumValues[number] }
         if (req.query.sort !== undefined) {
             if (!/^[a-zA-Z0-9_]+:(?:asc|desc)(?:,[a-zA-Z0-9_]+:(?:asc|desc))*$/.test(req.query.sort.toString())) {
-                return res.json({
+                return res.status(400).json({
                     error: {
                         status: 400,
                         message: "Failed to parse parameter sort. Valid format is <field>:<asc|desc>,..."
@@ -58,7 +58,7 @@ app.get("/trips", async (req, res) => {
             }
         })
     } catch (error) {
-        res.json({
+        res.status(500).json({
             error: {
                 status: 500,
                 message: `Failed to get trips: ${error}`
@@ -69,8 +69,15 @@ app.get("/trips", async (req, res) => {
 
 app.get("/racepair", async (req, res) => {
 
-    const minutes = Number(req.query.maxSeparation) || 10
+    const minutes = Number(req.query.maxSeparation || "10")
     const transportModes = req.query.transportModes?.toString().split(",")
+
+    if (typeof minutes != "number" || Number.isNaN(minutes)) return res.status(400).json({
+        error: {
+            status: 400,
+            message: `Invalid maxSeparation. Expected number in minutes`
+        }
+    })
 
     const trips1 = alias(tripsTable, "trips1")
     const trips2 = alias(tripsTable, "trips2")
@@ -129,7 +136,7 @@ app.get("/racepair", async (req, res) => {
                 }
             })
         }
-        res.json({
+        res.status(500).json({
             error: {
                 status: 500,
                 message: `Failed to get find race pair`
@@ -137,7 +144,7 @@ app.get("/racepair", async (req, res) => {
         })
 
     } catch (error) {
-        res.json({
+        res.status(500).json({
             error: {
                 status: 500,
                 message: `Failed to get race pair: ${error}`
