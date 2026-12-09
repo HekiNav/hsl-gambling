@@ -1,7 +1,7 @@
 import express from "express"
 import "./mqtt.js"
 import { db } from "./db.js"
-import { and, asc, desc, eq, inArray, not, sql } from "drizzle-orm"
+import { and, asc, between, desc, eq, inArray, ne, not, SQL, sql } from "drizzle-orm"
 import { shapesTable, transportMode, tripsTable } from "./db/schema.js"
 import { alias } from "drizzle-orm/pg-core"
 
@@ -77,36 +77,65 @@ app.get("/racepair", async (req, res) => {
     const shapes1 = alias(shapesTable, "shapes1")
     const shapes2 = alias(shapesTable, "shapes2")
 
+    const HOUR = 3600 * 1000
+
+    const now = new Date()
+    const since = new Date(now.getTime() - 24 * HOUR)
+
     function duration(t: typeof shapes1 | typeof shapes2) {
         return sql`extract(epoch from (${t.endTime} - ${t.startTime}))`
     }
     try {
-        const [pair] = await db
-            .select({
-                first: trips1,
-                second: trips2,
+        for (let i = 0; i < 10; i++) {
+            i++
+            const [first] = await db
+                .select({
+                    trip: trips1,
+                    shape: shapes1,
+                    duration: duration(shapes1) as SQL<number>
+                })
+                .from(shapes1)
+                .innerJoin(trips1, eq(trips1.tripId, shapes1.tripId))
+                .where(
+                    and(
+                        inArray(trips1.transportMode, transportModes?.length ? transportModes as "bus"[] : transportMode.enumValues),
+                        between(shapes1.endTime, since, now)
+                    )
+                ).orderBy(sql`random()`)
+                .limit(1)
+            if (!first) break
+            const firstEnd = first.shape.endTime.getTime()
+            const [second] = await db
+                .select({
+                    trip: trips2,
+                    shape: shapes2,
+                    duration: duration(shapes2) as SQL<number>
+                })
+                .from(shapes2)
+                .innerJoin(trips2, eq(trips2.tripId, shapes2.tripId))
+                .where(and(
+                    eq(trips2.transportMode, first.trip.transportMode),
+                    between(shapes2.endTime, since, now),
+                    between(shapes2.endTime, new Date(firstEnd - HOUR), new Date(firstEnd + HOUR)),
+                    ne(trips2.tripId, first.trip.tripId),
+                    sql`${duration(shapes2)} between ${first.duration - minutes * 60} and ${first.duration + minutes * 60}`
+                ))
+                .orderBy(sql`random()`)
+                .limit(1)
+            if (second) return res.json({
+                data: {
+                    first,
+                    second
+                }
             })
-            .from(trips1)
-            .innerJoin(shapes1, eq(shapes1.tripId, trips1.tripId))
-            .innerJoin(trips2, and(eq(trips2.transportMode, trips1.transportMode), inArray(trips1.transportMode, transportModes?.length ? transportModes as "bus"[] : transportMode.enumValues)))
-            .innerJoin(shapes2, eq(shapes2.tripId, trips2.tripId))
-            .where(
-                and(
-                    not(eq(shapes1.tripId, shapes2.tripId)),
-                    sql`abs(${duration(shapes1)} - ${duration(shapes2)}) <= ${minutes * 60}`,
-                ),
-            )
-            .orderBy(desc(shapes1.startTime))
-            .limit(1)
-        if (!pair) res.json({
+        }
+        res.json({
             error: {
                 status: 500,
                 message: `Failed to get find race pair`
             }
         })
-        else res.json({
-            data: pair
-        })
+
     } catch (error) {
         res.json({
             error: {
