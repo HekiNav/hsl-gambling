@@ -1,0 +1,39 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "be713f5c-eb37-4b0c-93b7-0674530eaf57",
+  "prevIds": [
+    "ee0d4f9b-6e1b-4e77-a660-cfce3f8b732a"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "trips",
+        "startTime"
+      ],
+      "writes": [
+        "s|colprop|public.trips.startTime.type",
+        "s|colprop|public.trips.startTime.default"
+      ],
+      "reads": [
+        "n|tbl|public.trips",
+        "n|sch|public",
+        "n|col|public.trips.startTime"
+      ],
+      "sqlHash": "7f203436b4c5b059"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"trips\",\"startTime\"]",
+      "set": {
+        "type": "time with time zone"
+      }
+    }
+  ]
+}

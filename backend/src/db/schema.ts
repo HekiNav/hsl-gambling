@@ -5,8 +5,8 @@ export const eventType = pgEnum("EventType", ["ars", "pas", "wait", "doo", "tla"
 
 export const tripsTable = pgTable("trips", {
     tripId: text().primaryKey(),
-    startTime: time({ withTimezone: false }).notNull(),
-    operatingDay: date({ mode: "string" }).notNull(),
+    startTime: time({ withTimezone: true }).notNull(),
+    operatingDay: date({ mode: "date" }).notNull(),
     routeId: text(),
     operator: integer().notNull(),
     vehicleId: integer().notNull()

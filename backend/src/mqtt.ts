@@ -81,7 +81,7 @@ client.on("message", async (topic, message) => {
       const dbTrip = await db.query.tripsTable.findFirst({ where: { tripId }, columns: { tripId: true } })
       if (!dbTrip) {
         await db.insert(tripsTable).values({
-          operatingDay: data.oday || new Date().toISOString(),
+          operatingDay: new Date(data.oday),
           operator: data.oper,
           routeId: data.route,
           startTime: data.start || new Date().toISOString(),
@@ -149,7 +149,7 @@ export async function compactShapes() {
     .select({ tripId: shapePointsTable.tripId })
     .from(shapePointsTable)
     .groupBy(shapePointsTable.tripId)
-    .having(sql`max(${shapePointsTable.receivedAt}) < now() - interval '5 minutes'`)
+    .having(sql`max(${shapePointsTable.receivedAt}) < now() - interval '10 minutes'`)
 
   console.log(`[INGEST] Compressing ${idle.length}`)
   

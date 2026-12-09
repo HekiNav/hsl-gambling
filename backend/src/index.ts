@@ -20,12 +20,16 @@ app.get("/ping", (req, res) => {
 app.get("/trips", async (req, res) => {
     try {
         const query: Parameters<typeof db.query.tripsTable.findMany>[0] = {
-            limit: 1000,
+            limit: 100,
             where: {},
             with: {},
         }
+        if (req.query.limit !== undefined) query.limit = Math.min(Math.max(Number(req.query.limit), 1), 1000)
+        if (req.query.offset !== undefined) query.offset = Math.min(Math.max(Number(req.query.offset), 1), 1000)
         if (req.query.withEvents !== undefined) query.with!.events = true
         if (req.query.withShape !== undefined) query.with!.shape = true
+        if (req.query.hasShape !== undefined) query.where = {...(query.where as object), shape: true}
+        if (req.query.beforeNow !== undefined) query.where = {...(query.where as object), shape: {startTime: {lt: new Date()}}, startTime: {lt: new Date(Date.now() - new Date().getTimezoneOffset() * 60_000).toISOString().slice(11,16)}}
         if (req.query.sort !== undefined) {
             if (!/^[a-zA-Z0-9_]+:(?:asc|desc)(?:,[a-zA-Z0-9_]+:(?:asc|desc))*$/.test(req.query.sort.toString())) {
                 return res.json({
