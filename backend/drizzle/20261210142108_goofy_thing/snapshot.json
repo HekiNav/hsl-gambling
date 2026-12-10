@@ -2,9 +2,9 @@
   "type": "diff",
   "version": "10",
   "dialect": "postgres",
-  "id": "bf72a727-ba00-4dec-adff-57c008a4af9d",
+  "id": "de1bc8b4-ed76-4d5c-a7fc-4b89b30062ff",
   "prevIds": [
-    "231b5b20-9b27-4a63-bd17-7f57f1a25fac"
+    "8dac3480-076b-4e42-8ccd-af0a5c2b58ee"
   ],
   "footprints": [
     {
@@ -13,25 +13,27 @@
         "column",
         "public",
         "events",
-        "tripId"
+        "delay"
       ],
       "writes": [
-        "s|colprop|public.events.tripId.notNull"
+        "s|colprop|public.events.delay.notNull",
+        "s|colprop|public.events.delay.default"
       ],
       "reads": [
         "n|tbl|public.events",
         "n|sch|public",
-        "n|col|public.events.tripId"
+        "n|col|public.events.delay"
       ],
-      "sqlHash": "4b45ae4e34814ae7"
+      "sqlHash": "b79761a5ff63290c"
     }
   ],
   "deltas": [
     {
       "op": "alter",
-      "key": "columns\u0000[\"public\",\"events\",\"tripId\"]",
+      "key": "columns\u0000[\"public\",\"events\",\"delay\"]",
       "set": {
-        "notNull": true
+        "notNull": false,
+        "default": null
       }
     }
   ]

@@ -1,7 +1,7 @@
 import express from "express"
 import "./mqtt.js"
 import { db } from "./db.js"
-import { and, asc, between, desc, eq, inArray, min, ne, not, SQL, sql, type TableFilterColumns, type TableFilterCommons } from "drizzle-orm"
+import { and, between, eq, inArray, ne, SQL, sql } from "drizzle-orm"
 import { shapesTable, transportMode, tripsTable } from "./db/schema.js"
 import { alias } from "drizzle-orm/pg-core"
 
@@ -184,7 +184,6 @@ app.get("/racepair", async (req, res) => {
                 .innerJoin(trips2, eq(trips2.tripId, shapes2.tripId))
                 .where(and(
                     eq(trips2.transportMode, first.trip.transportMode),
-                    between(shapes2.endTime, since, now),
                     between(shapes2.endTime, new Date(firstEnd - maxLengthDiff * MINUTE), new Date(firstEnd + maxLengthDiff * MINUTE)),
                     ne(trips2.tripId, first.trip.tripId),
                     sql`${duration(shapes2)} between ${first.duration - maxSeparation * 60} and ${first.duration + maxSeparation * 60}`

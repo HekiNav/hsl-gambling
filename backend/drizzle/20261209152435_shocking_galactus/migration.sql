@@ -1,1 +1,0 @@
-ALTER TABLE "trips" ALTER COLUMN "transportMode" SET DATA TYPE "TransportMode" USING "transportMode"::"TransportMode";

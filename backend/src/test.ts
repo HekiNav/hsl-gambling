@@ -2,23 +2,26 @@ import { writeFile } from "node:fs/promises";
 import { decode, type EncodingConfig } from "./encoding.js";
 
 
-export const encodingConfig: EncodingConfig<"lat" | "lng" | "time" | "speed" | "heading"> = {
-    lat: {
-        scale: 1e5
-    },
-    lng: {
-        scale: 1e5
-    },
-    heading: {
-        scale: 1,
-        wrap: 360
-    },
-    speed: {
-        scale: 10
-    },
-    time: {
-        scale: 1
-    }
+export const encodingConfig: EncodingConfig<"lat" | "lng" | "time" | "speed" | "heading" | "delay"> = {
+  lat: {
+    scale: 1e5
+  },
+  lng: {
+    scale: 1e5
+  },
+  heading: {
+    scale: 1,
+    wrap: 360
+  },
+  speed: {
+    scale: 10
+  },
+  time: {
+    scale: 1
+  },
+  delay: {
+    scale: 1
+  }
 }
 
 writeFile("./out.json", JSON.stringify(decode(

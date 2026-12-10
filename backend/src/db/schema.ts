@@ -8,6 +8,7 @@ export const tripsTable = pgTable("trips", {
     startTime: time({ withTimezone: true }).notNull(),
     operatingDay: date({ mode: "date" }).notNull(),
     routeId: text(),
+    directionId: integer(),
     operator: integer().notNull(),
     vehicleId: integer().notNull(),
     transportMode: transportMode().notNull()
@@ -16,6 +17,7 @@ export const tripsTable = pgTable("trips", {
 export const shapesTable = pgTable("shapes", {
     tripId: text().primaryKey().references(() => tripsTable.tripId),
     maxSpeed: real().notNull(),
+    maxDelay: integer().notNull(),
     startTime: timestamp({ withTimezone: true }).notNull(),
     endTime: timestamp({ withTimezone: true }).notNull(),
     data: text().notNull()
@@ -30,6 +32,7 @@ export const shapePointsTable = pgTable("shapePoints", {
     lng: doublePrecision().notNull(),
     speed: real().default(-1).notNull(),
     heading: smallint().default(0).notNull(),
+    delay: smallint().default(0).notNull(),
 })
 
 export const eventsTable = pgTable("events", {
@@ -38,7 +41,10 @@ export const eventsTable = pgTable("events", {
     eventType: eventType().notNull(),
     stopId: text(),
     trafficLightAcknowledged: boolean(),
+    stopScheduledArrival: timestamp({mode: "date", withTimezone: true}),
+    stopScheduledDeparture: timestamp({mode: "date", withTimezone: true}),
     timestamp: timestamp({ withTimezone: true }).notNull(),
     lat: doublePrecision(),
     lng: doublePrecision(),
+    delay: smallint(),
 })

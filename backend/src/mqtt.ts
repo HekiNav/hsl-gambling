@@ -76,7 +76,7 @@ client.on("message", async (topic, message) => {
 
     if (!data.route || !data.start || !data.oday) return
 
-    const tripId = `${data.route}/${data.oday}/${data.start}`
+    const tripId = `${data.route}/${data.dir}/${data.oday}/${data.start}`
 
     if (!ongoingTrips.has(tripId)) {
       const dbTrip = await db.query.tripsTable.findFirst({ where: { tripId }, columns: { tripId: true } })
@@ -85,6 +85,7 @@ client.on("message", async (topic, message) => {
           operatingDay: new Date(data.oday),
           operator: data.oper,
           routeId: data.route,
+          directionId: data.dir ? Number(data.dir) : null,
           startTime: data.start || new Date().toISOString(),
           tripId,
           transportMode: transport_mode as "bus" | "tram" | "train" | "ferry" | "metro" | "ubus",
@@ -95,7 +96,7 @@ client.on("message", async (topic, message) => {
     }
 
     if (type == "VP") {
-      if (!data.lat || !data.long || !data.spd || !data.hdg) return
+      if (!data.lat || !data.long || !data.spd || !data.hdg || !data.dl) return
       await db.insert(shapePointsTable).values({
         lat: data.lat!,
         lng: data.long!,
@@ -103,7 +104,8 @@ client.on("message", async (topic, message) => {
         receivedAt: new Date(),
         tripId,
         heading: data.hdg,
-        speed: data.spd
+        speed: data.spd,
+        delay: data.dl
       })
     } else if (type != "DUE" && type != "ARR" && type != "DEP" && type != "PDE" && type != "DOC" && type != "TLR") {
       if (type == "VJOUT") {
@@ -116,7 +118,10 @@ client.on("message", async (topic, message) => {
         timestamp: new Date(data.tst),
         tripId,
         stopId: data.stop || null,
-        trafficLightAcknowledged: data["tlp-decision"] ? data["tlp-decision"] == "ACK" : null
+        trafficLightAcknowledged: data["tlp-decision"] ? data["tlp-decision"] == "ACK" : null,
+        stopScheduledArrival: data.ttarr ? new Date(data.ttarr) : null,
+        stopScheduledDeparture: data.ttdep ? new Date(data.ttdep) : null,
+        delay: data.dl
       })
     }
   } catch (error) {
@@ -124,7 +129,7 @@ client.on("message", async (topic, message) => {
   }
 });
 
-export const encodingConfig: EncodingConfig<"lat" | "lng" | "time" | "speed" | "heading"> = {
+export const encodingConfig: EncodingConfig<"lat" | "lng" | "time" | "speed" | "heading" | "delay"> = {
   lat: {
     scale: 1e5
   },
@@ -139,6 +144,9 @@ export const encodingConfig: EncodingConfig<"lat" | "lng" | "time" | "speed" | "
     scale: 10
   },
   time: {
+    scale: 1
+  },
+  delay: {
     scale: 1
   }
 }
@@ -167,15 +175,16 @@ export async function compactShapes() {
         .for("update")
 
       const byTime = new Map((existing ? decode(existing.data, encodingConfig) : []).map(p => [p.time, p]))
-      for (const { lat, lng, speed, heading, timestamp } of rows) {
+      for (const { lat, lng, speed, heading, timestamp, delay } of rows) {
         const time = Math.round(timestamp.getTime() / 1000)
-        byTime.set(time, { lat, lng, speed, heading, time })
+        byTime.set(time, { lat, lng, speed, heading, time, delay })
       }
       const points = [...byTime.values()].sort((a, b) => a.time - b.time)
 
       const shape = {
         tripId,
         maxSpeed: points.reduce((max, p) => Math.max(max, p.speed), 0),
+        maxDelay: points.reduce((max, p) => Math.max(max, p.delay), 0),
         startTime: new Date(points[0]!.time * 1000),
         endTime: new Date(points.at(-1)!.time * 1000),
         data: encode(points, encodingConfig),
