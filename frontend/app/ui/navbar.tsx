@@ -28,7 +28,7 @@ export default function NavBar() {
                 </div>
             </Link>
         )}
-        {!session.isLoggedIn && <Link href="/login" className="ml-auto">
+        {!session.isLoggedIn && <Link href="/login/" className="ml-auto">
             <Button slim className="bg-white text-blue! min-w-min!">
                 Log in
             </Button>
@@ -40,7 +40,7 @@ export default function NavBar() {
                     {session.username}
                 </div>
             </div>
-            <Link href="/logout">
+            <Link href="/logout/">
                 <Button slim className="bg-white text-blue! min-w-min!">
                     Log out
                 </Button>

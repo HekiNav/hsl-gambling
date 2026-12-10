@@ -1,5 +1,4 @@
-import { doublePrecision, smallint, uuid } from "drizzle-orm/cockroach-core";
-import { date, integer, pgEnum, pgTable, time, timestamp, text, real, primaryKey, boolean } from "drizzle-orm/pg-core";
+import { date, integer, pgEnum, pgTable, time, timestamp, text, real, primaryKey, boolean, uuid, doublePrecision, smallint } from "drizzle-orm/pg-core";
 
 export const eventType = pgEnum("EventType", ["ars", "pas", "wait", "doo", "tla", "da", "dout", "ba", "bout", "vja", "vjout"])
 export const transportMode = pgEnum("TransportMode", ["bus", "tram", "train", "ferry", "metro", "ubus"])

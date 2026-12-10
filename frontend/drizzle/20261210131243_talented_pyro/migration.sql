@@ -1,0 +1,1 @@
+ALTER TABLE `race_game_table` ADD `userId` text REFERENCES users_table(userId) ON DELETE CASCADE;

@@ -71,7 +71,7 @@ export async function signup(state: SignupFormState, formData: FormData): Promis
     }
 
     const session = await getSession();
-    session.userId = user.id;
+    session.userId = user.userId;
     session.email = user.email;
     session.role = user.role;
     session.username = user.username;
@@ -126,20 +126,20 @@ export async function login(state: LoginFormState, formData: FormData): Promise<
     }
 
     const session = await getSession();
-    session.userId = user.id;
+    session.userId = user.userId;
     session.email = user.email;
     session.role = user.role;
     session.username = user.username;
     session.isLoggedIn = true;
     await session.save();
-    redirect("/login");
+    redirect("/login/");
 }
 
 
 export async function logout() {
     const session = await getSession();
     session.destroy();
-    redirect("/login");
+    redirect("/login/");
 }
 
 

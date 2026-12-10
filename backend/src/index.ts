@@ -123,13 +123,21 @@ app.get("/trips/:oday/:ref", async (req, res) => {
 
 app.get("/racepair", async (req, res) => {
 
-    const minutes = Number(req.query.maxSeparation || "10")
+    const maxLengthDiff = Number(req.query.maxLengthDiff || "10")
+    const maxSeparation = Number(req.query.maxSeparation || "300")
     const transportModes = req.query.transportModes?.toString().split(",")
 
-    if (typeof minutes != "number" || Number.isNaN(minutes)) return res.status(400).json({
+    if (typeof maxSeparation != "number" || Number.isNaN(maxSeparation)) return res.status(400).json({
         error: {
             status: 400,
             message: `Invalid maxSeparation. Expected number in minutes`
+        }
+    })
+
+    if (typeof maxLengthDiff != "number" || Number.isNaN(maxLengthDiff)) return res.status(400).json({
+        error: {
+            status: 400,
+            message: `Invalid maxLengthDiff. Expected number in minutes`
         }
     })
 
@@ -138,10 +146,10 @@ app.get("/racepair", async (req, res) => {
     const shapes1 = alias(shapesTable, "shapes1")
     const shapes2 = alias(shapesTable, "shapes2")
 
-    const HOUR = 3600 * 1000
+    const MINUTE = 60 * 1000
 
     const now = new Date()
-    const since = new Date(now.getTime() - 24 * HOUR)
+    const since = new Date(now.getTime() - 24 * 60 * MINUTE)
 
     function duration(t: typeof shapes1 | typeof shapes2) {
         return sql`extract(epoch from (${t.endTime} - ${t.startTime}))`
@@ -177,9 +185,9 @@ app.get("/racepair", async (req, res) => {
                 .where(and(
                     eq(trips2.transportMode, first.trip.transportMode),
                     between(shapes2.endTime, since, now),
-                    between(shapes2.endTime, new Date(firstEnd - HOUR), new Date(firstEnd + HOUR)),
+                    between(shapes2.endTime, new Date(firstEnd - maxLengthDiff * MINUTE), new Date(firstEnd + maxLengthDiff * MINUTE)),
                     ne(trips2.tripId, first.trip.tripId),
-                    sql`${duration(shapes2)} between ${first.duration - minutes * 60} and ${first.duration + minutes * 60}`
+                    sql`${duration(shapes2)} between ${first.duration - maxSeparation * 60} and ${first.duration + maxSeparation * 60}`
                 ))
                 .orderBy(sql`random()`)
                 .limit(1)
