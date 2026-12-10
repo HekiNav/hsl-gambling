@@ -1,0 +1,38 @@
+{
+  "type": "diff",
+  "version": "10",
+  "dialect": "postgres",
+  "id": "bf72a727-ba00-4dec-adff-57c008a4af9d",
+  "prevIds": [
+    "231b5b20-9b27-4a63-bd17-7f57f1a25fac"
+  ],
+  "footprints": [
+    {
+      "statementType": "alter_column",
+      "statementTarget": [
+        "column",
+        "public",
+        "events",
+        "tripId"
+      ],
+      "writes": [
+        "s|colprop|public.events.tripId.notNull"
+      ],
+      "reads": [
+        "n|tbl|public.events",
+        "n|sch|public",
+        "n|col|public.events.tripId"
+      ],
+      "sqlHash": "4b45ae4e34814ae7"
+    }
+  ],
+  "deltas": [
+    {
+      "op": "alter",
+      "key": "columns\u0000[\"public\",\"events\",\"tripId\"]",
+      "set": {
+        "notNull": true
+      }
+    }
+  ]
+}

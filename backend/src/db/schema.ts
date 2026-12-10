@@ -35,7 +35,7 @@ export const shapePointsTable = pgTable("shapePoints", {
 
 export const eventsTable = pgTable("events", {
     id: uuid().defaultRandom().primaryKey(),
-    tripId: text().references(() => tripsTable.tripId),
+    tripId: text().notNull().references(() => tripsTable.tripId),
     eventType: eventType().notNull(),
     stopId: text(),
     trafficLightAcknowledged: boolean(),

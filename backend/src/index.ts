@@ -1,7 +1,7 @@
 import express from "express"
 import "./mqtt.js"
 import { db } from "./db.js"
-import { and, asc, between, desc, eq, inArray, min, ne, not, SQL, sql } from "drizzle-orm"
+import { and, asc, between, desc, eq, inArray, min, ne, not, SQL, sql, type TableFilterColumns, type TableFilterCommons } from "drizzle-orm"
 import { shapesTable, transportMode, tripsTable } from "./db/schema.js"
 import { alias } from "drizzle-orm/pg-core"
 
@@ -55,6 +55,56 @@ app.get("/trips", async (req, res) => {
         res.json({
             data: {
                 trips: await db.query.tripsTable.findMany(query)
+            }
+        })
+    } catch (error) {
+        res.status(500).json({
+            error: {
+                status: 500,
+                message: `Failed to get trips: ${error}`
+            }
+        })
+    }
+})
+
+app.get(/\/trips\/[\w]+\/\d{4}-\d{2}-\d{2}\/\d{2}:\d{2}$/, async (req, res) => {
+    try {
+        const query: Parameters<typeof db.query.tripsTable.findFirst>[0] = {
+            where: {tripId: req.path.slice(7)},
+            with: {},
+        }
+        if (req.query.withEvents !== undefined) query.with!.events = true
+        if (req.query.withShape !== undefined) query.with!.shape = true
+        res.json({
+            data: {
+                trip: await db.query.tripsTable.findFirst(query)
+            }
+        })
+    } catch (error) {
+        res.status(500).json({
+            error: {
+                status: 500,
+                message: `Failed to get trips: ${error}`
+            }
+        })
+    }
+})
+
+app.get("/trips/:oday/:ref", async (req, res) => {
+    try {
+        const filters = req.params.ref.split(",").map(r => transportMode.enumValues.some(v => v === r) ? {transportMode: r as typeof transportMode.enumValues[number]} :/^\d{2}:\d{2}$/.test(r) ? {startTime: r} : /^\d{1,2}$/.test(r) ? {operator: Number(r)}: {routeId: r})
+        console.log(filters)
+        res.json({
+            data: {
+                trips: await db.query.tripsTable.findMany({
+                    where: {
+                        AND: [{
+                            operatingDay: {eq: new Date(req.params.oday)},
+                        }, {
+                            AND: filters
+                        }]
+                    }
+                })
             }
         })
     } catch (error) {
