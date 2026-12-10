@@ -2,6 +2,7 @@ import { int, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { Role } from "../lib/defs";
 
 export type GameState = "complete" | "in_progress"
+export type TransactionType = "user_transfer" | "bet" | "winnings" | "daily_bonus"
 
 export const usersTable = sqliteTable("users_table", {
   userId: int().primaryKey({ autoIncrement: true }),
@@ -10,17 +11,34 @@ export const usersTable = sqliteTable("users_table", {
   password: text().notNull(),
   role: text().$type<Role>().default("user").notNull(),
   createdAt: int().$defaultFn(() => Date.now()).notNull(),
+  balance: int().default(0).notNull()
+});
+
+export const dailyBonusTable = sqliteTable("daily_bonus_table", {
+  dailyBonusId: text().primaryKey().$defaultFn(() => (Math.random() * 0xFFFFFFFFFFFFF).toString(36).slice(0, 16)),
+  userId: text().references(() => usersTable.userId, {onDelete: "cascade"}),
+  claimedAt: int({mode: "timestamp_ms"}).notNull(),
+  date: text().notNull(),
+  username: text().notNull(),
+});
+
+export const transactionsTable = sqliteTable("transactions_table", {
+  transactionId: text().primaryKey().$defaultFn(() => (Math.random() * 0xFFFFFFFFFFFFF).toString(36).slice(0, 16)),
+  fromUserId: text().references(() => usersTable.userId, {onDelete: "cascade"}),
+  toUserId: text().references(() => usersTable.userId, {onDelete: "cascade"}),
+  gameId: text().references(() => raceGameTable.gameId, {onDelete: "cascade"}),
+  dailyBonusId: text().references(() => dailyBonusTable.dailyBonusId, {onDelete: "cascade"}),
+  amount: int().notNull(),
+  type: text().$type<TransactionType>().notNull()
 });
 
 export const raceGameTable = sqliteTable("race_game_table", {
-  gameId: text().$defaultFn(() => (Math.random() * 0xFFFFFFFFFFFFF).toString(36).slice(0, 8)).notNull(),
+  gameId: text().primaryKey().$defaultFn(() => (Math.random() * 0xFFFFFFFFFFFFF).toString(36).slice(0, 8)),
   userId: text().references(() => usersTable.userId, {onDelete: "cascade"}),
   trip1: text().notNull(),
   trip2: text().notNull(), 
   state: text().$type<GameState>().notNull(),
-  bet: int(),
-  winState: int({mode: "boolean"}),
-  amountWon: int()
+  winState: int({mode: "boolean"})
 })
 
 export type User = typeof usersTable.$inferSelect;
