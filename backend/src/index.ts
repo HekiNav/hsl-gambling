@@ -93,7 +93,10 @@ app.get(/\/trips\/[\w]+\/\d{4}-\d{2}-\d{2}\/\d{2}:\d{2}$/, async (req, res) => {
 app.get("/trips/:oday/:ref", async (req, res) => {
     try {
         const filters = req.params.ref.split(",").map(r => transportMode.enumValues.some(v => v === r) ? {transportMode: r as typeof transportMode.enumValues[number]} :/^\d{2}:\d{2}$/.test(r) ? {startTime: r} : /^\d{1,2}$/.test(r) ? {operator: Number(r)}: {routeId: r})
-        console.log(filters)
+        const withQuery: NonNullable<Parameters<typeof db.query.tripsTable.findFirst>[0]>["with"] = {}
+
+        if (req.query.withEvents !== undefined) withQuery.events = true
+        if (req.query.withShape !== undefined) withQuery.shape = true
         res.json({
             data: {
                 trips: await db.query.tripsTable.findMany({
@@ -103,7 +106,8 @@ app.get("/trips/:oday/:ref", async (req, res) => {
                         }, {
                             AND: filters
                         }]
-                    }
+                    },
+                    with: withQuery
                 })
             }
         })
