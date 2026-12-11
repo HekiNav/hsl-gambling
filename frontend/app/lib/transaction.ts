@@ -9,12 +9,12 @@ export async function executeTransaction(transaction: Transaction) {
         .values(transaction)
     console.log(transaction)
     if (transaction.fromUserId) {
-        db.update(usersTable).set({
+        await db.update(usersTable).set({
             balance: sql`${usersTable.balance} - ${transaction.amount}`
         }).where(eq(usersTable.userId, transaction.fromUserId))
     }
     if (transaction.toUserId) {
-        db.update(usersTable).set({
+        await db.update(usersTable).set({
             balance: sql`${usersTable.balance} + ${transaction.amount}`
         }).where(eq(usersTable.userId, transaction.toUserId))
     }

@@ -1,7 +1,7 @@
 "use client"
 
 import { AnyRaceGameAction, AnyRaceGameState, APITripWithRouteAndStop, race } from "@/app/actions/race"
-import { startTransition, useActionState, useState } from "react"
+import { startTransition, useActionState, useEffect, useState } from "react"
 import { redirect, useSearchParams } from "vinext/shims/navigation"
 import { categories } from "../page"
 import Button from "@/app/components/button"
@@ -26,6 +26,21 @@ export default function RaceGamePage() {
 
     const [bet, setBet] = useState<null | 0 | 1>()
     const [betAmount, setBetAmount] = useState<number | null>(100)
+    const [raceTime, setRaceTime] = useState<number>(Date.now())
+
+    useEffect(() => {
+        if (state.step != "bet_placed") return
+        const start = Math.min(...state.trips.map(t => dateStringtoEpoch(t.shape?.startTime!)))
+        const end = Math.max(...state.trips.map(t => dateStringtoEpoch(t.shape?.endTime!)))
+        console.log(state.trips)
+        let i = 0
+        let timeout = setInterval(() => {
+            setRaceTime(start + i * 6_000)
+            i++
+            if (start + i * 6_000 > end) clearInterval(timeout)
+        }, 100)
+        setRaceTime(start)
+    }, [state])
 
     return <main className="w-full h-full">
         {state.step == "start" && <main className="bg-white px-6 py-10 md:w-250 md:max-w-8/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
@@ -61,9 +76,9 @@ export default function RaceGamePage() {
             <section className="flex flex-col gap-8 px-12">
                 <h1 className="text-blue text-3xl font-round font-medium">{game?.winDesc}</h1>
                 <div className="flex flex-row justify-between gap-4 items-center">
-                    <TripMapCard trip={state.trips[0]} mode={game?.id as RaceType}></TripMapCard>
+                    <TripMapCard trip={state.trips[0]} mode={game?.id as RaceType} time={raceTime}></TripMapCard>
                     <span className="font-round text-blue text-4xl font-medium">vs</span>
-                    <TripMapCard trip={state.trips[1]} mode={game?.id as RaceType}></TripMapCard>
+                    <TripMapCard trip={state.trips[1]} mode={game?.id as RaceType} time={raceTime}></TripMapCard>
                 </div>
             </section>
         </main>}
@@ -80,7 +95,10 @@ function TripCard({ trip, bet, setBet }: { trip: APITripWithRouteAndStop, bet: b
     </Card>
 }
 
-function TripMapCard({ trip, mode }: { trip: APITripWithRouteAndStop, mode: RaceType }) {
+function TripMapCard({ trip, mode, time }: { trip: APITripWithRouteAndStop, mode: RaceType, time: number }) {
+    useEffect(() => {
+        console.log(time)
+    })
     return <Card header={`Route ${trip.route.shortName || trip.route.longName}`} className="grow h-full">
         <div className="w-auto -mx-4 -mt-4 mb-4">
             <Map
@@ -99,8 +117,13 @@ function TripMapCard({ trip, mode }: { trip: APITripWithRouteAndStop, mode: Race
         <div className="font-round">
             {mode == "stop_count" && <>
                 <h2 className="w-full text-center text-lg font-round">Stops</h2>
-                <div className="w-full text-center text-2xl font-medium font-round text-blue">1234</div>
+                <div className="w-full text-center text-2xl font-medium font-round text-blue">
+                    {trip.events?.filter(e => e.eventType == "ars" && dateStringtoEpoch(e.timestamp) <= time).length || "0"}    
+                </div>
             </>}
         </div>
     </Card>
+}
+function dateStringtoEpoch(date: string) {
+    return new Date(date).getTime()
 }

@@ -62,11 +62,11 @@ export async function getRacePair(): Promise<RacepairAPIMessage> {
         }
     }
 }
-export async function getTripEvents(tripId: string): Promise<APIMessage<APITrip>> {
-    const response = await fetch(process.env.API_URL + "/trips/" + tripId + "/&withEvents")
+export async function getTripEventsAndShape(tripId: string): Promise<APIMessage<{ trip: APITrip }>> {
+    const response = await fetch(process.env.API_URL + "/trips/" + tripId + "?withEvents&withShape")
     try {
         const json = await response.json()
-        return json as APIMessage<APITrip>
+        return json as APIMessage<{ trip: APITrip }>
     } catch (error) {
         return {
             error: {
@@ -86,7 +86,7 @@ export async function getTripDetails(trip: APITrip): Promise<null | TripQueryRes
         },
         body: JSON.stringify({
             query: tripQuery,
-            variables: { "date": trip.operatingDay.slice(0, 10), "direction": (trip.directionId || 0) - 1, "route": `HSL:${trip.routeId}`, "time": Number(trip.startTime.slice(0,2))*3600 + Number(trip.startTime.slice(3,5))*60 }
+            variables: { "date": trip.operatingDay.slice(0, 10), "direction": (trip.directionId || 0) - 1, "route": `HSL:${trip.routeId}`, "time": Number(trip.startTime.slice(0, 2)) * 3600 + Number(trip.startTime.slice(3, 5)) * 60 }
         })
     })
     try {

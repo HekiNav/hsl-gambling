@@ -2,7 +2,7 @@
 
 import z from "zod"
 import { raceGameTable, usersTable } from "../db/schema"
-import { APITrip, DigitransitRoute, DigitransitStop, getRacePair, getTripDetails, getTripEvents } from "../lib/api"
+import { APITrip, DigitransitRoute, DigitransitStop, getRacePair, getTripDetails, getTripEventsAndShape } from "../lib/api"
 import getDB from "../lib/db"
 import { getSession } from "../lib/session"
 import { eq } from "drizzle-orm"
@@ -131,9 +131,10 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                 fromUserId: session.userId
             })
             const fullTrips = await Promise.all(state.trips.map(async t => {
-                const response = await getTripEvents(t.tripId)
+                const response = await getTripEventsAndShape(t.tripId)
+                console.log(response)
                 if (!response.success) return t
-                return {...t, events: response.data.events!}
+                return {...t, events: response.data.trip.events, shape: response.data.trip.shape}
             })) as [APITripWithRouteAndStop, APITripWithRouteAndStop]
             return {
                 step: "bet_placed",
