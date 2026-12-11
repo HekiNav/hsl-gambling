@@ -8,16 +8,19 @@ import Button from "../components/button";
 export interface GameCategory {
     games: GameCard[],
     name: string,
+    id: string,
     desc: string
 }
 
 export interface GameCard {
     name: string,
     desc: string,
-    link: string
+    id: string,
+    link: string,
+    winDesc: string
 }
 
-const categories: GameCategory[] = [
+export const categories: GameCategory[] = [
     {
         name: "Classic",
         desc: "You are given a bus that is about to arrive at a stop. Will it stop or drive past? You have to guess.",
@@ -25,9 +28,12 @@ const categories: GameCategory[] = [
             {
                 name: "Classic",
                 desc: "Just the classic game",
-                link: "/play/classic/"
+                link: "/play/classic/",
+                id: "classic",
+                winDesc: "You win if the bus stops"
             }
-        ]
+        ],
+        id: "classic"
     },
     {
         name: "Race",
@@ -36,22 +42,27 @@ const categories: GameCategory[] = [
             {
                 name: "Stops stopped at",
                 desc: "Bet on which vehicle stops at more stops",
-                link: "/play/race/?mode=stop_count"
+                link: "/play/race/?mode=stop_count",
+                id: "stop_count",
+                winDesc: "The vehicle that stops more times wins"
             },
             {
                 name: "Delay",
                 desc: "Bet on which vehicle arrives to the terminus with more delay",
-                link: "/play/race/?mode=total_delay"
+                link: "/play/race/?mode=total_delay",
+                id: "total_delay",
+                winDesc: "The vehicle with the MOST delay wins"
             }
-        ]
+        ],
+        id: "race"
     }
 ]
 
 export default function PlayPage() {
     const session = useSession()
-    if (!session) redirect("/login/")
+    if (!session.isLoggedIn) redirect("/login/")
     return <>
-        <main className="min-h-screen bg-white px-6 py-10 w-300 max-w-8/10 mx-auto shadow-lg">
+        <main className="bg-white px-6 py-10 md:w-250 md:max-w-8/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
             <section className="flex flex-col gap-8 px-12">
                 <h1 className="text-blue text-4xl font-round font-medium">Play</h1>
                 <p className="font-round text-xl">Choose a gamemode</p>

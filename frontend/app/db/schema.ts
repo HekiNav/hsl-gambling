@@ -2,7 +2,8 @@ import { int, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { Role } from "../lib/defs";
 
 export type GameState = "complete" | "in_progress"
-export type TransactionType = "user_transfer" | "bet" | "winnings" | "daily_bonus"
+export type TransactionType = "user_transfer" | "bet" | "payout" | "daily_bonus"
+export type RaceType = "stop_count" | "total_delay"
 
 export const usersTable = sqliteTable("users_table", {
   userId: int().primaryKey({ autoIncrement: true }),
@@ -16,7 +17,7 @@ export const usersTable = sqliteTable("users_table", {
 
 export const dailyBonusTable = sqliteTable("daily_bonus_table", {
   dailyBonusId: text().primaryKey().$defaultFn(() => (Math.random() * 0xFFFFFFFFFFFFF).toString(36).slice(0, 16)),
-  userId: text().references(() => usersTable.userId, {onDelete: "cascade"}),
+  userId: int().references(() => usersTable.userId, {onDelete: "cascade"}),
   claimedAt: int({mode: "timestamp_ms"}).notNull(),
   date: text().notNull(),
   username: text().notNull(),
@@ -24,8 +25,8 @@ export const dailyBonusTable = sqliteTable("daily_bonus_table", {
 
 export const transactionsTable = sqliteTable("transactions_table", {
   transactionId: text().primaryKey().$defaultFn(() => (Math.random() * 0xFFFFFFFFFFFFF).toString(36).slice(0, 16)),
-  fromUserId: text().references(() => usersTable.userId, {onDelete: "cascade"}),
-  toUserId: text().references(() => usersTable.userId, {onDelete: "cascade"}),
+  fromUserId: int().references(() => usersTable.userId, {onDelete: "cascade"}),
+  toUserId: int().references(() => usersTable.userId, {onDelete: "cascade"}),
   gameId: text().references(() => raceGameTable.gameId, {onDelete: "cascade"}),
   dailyBonusId: text().references(() => dailyBonusTable.dailyBonusId, {onDelete: "cascade"}),
   amount: int().notNull(),
@@ -34,11 +35,12 @@ export const transactionsTable = sqliteTable("transactions_table", {
 
 export const raceGameTable = sqliteTable("race_game_table", {
   gameId: text().primaryKey().$defaultFn(() => (Math.random() * 0xFFFFFFFFFFFFF).toString(36).slice(0, 8)),
-  userId: text().references(() => usersTable.userId, {onDelete: "cascade"}),
+  userId: int().notNull().references(() => usersTable.userId, {onDelete: "cascade"}),
   trip1: text().notNull(),
   trip2: text().notNull(), 
   state: text().$type<GameState>().notNull(),
-  winState: int({mode: "boolean"})
+  winState: int({mode: "boolean"}),
+  mode: text().$type<RaceType>().notNull()
 })
 
 export type User = typeof usersTable.$inferSelect;

@@ -16,7 +16,8 @@ app.get("/ping", (req, res) => {
     res.json({
         data: {
             message: req.query.message || "pong"
-        }
+        },
+        success: true
     })
 })
 
@@ -47,7 +48,8 @@ app.get("/trips", async (req, res) => {
                     error: {
                         status: 400,
                         message: "Failed to parse parameter sort. Valid format is <field>:<asc|desc>,..."
-                    }
+                    },
+                    success: false
                 })
             }
             query.orderBy = req.query.sort.toString().matchAll(/([^:,]+):(asc|desc)/g).map(e => ({ field: e[1]!, order: e[2] as "asc" | "desc" })).reduce<typeof query.orderBy>((p, c) => ({ ...p, [c.field]: c.order }), {})
@@ -55,14 +57,16 @@ app.get("/trips", async (req, res) => {
         res.json({
             data: {
                 trips: await db.query.tripsTable.findMany(query)
-            }
+            },
+            success: true
         })
     } catch (error) {
         res.status(500).json({
             error: {
                 status: 500,
                 message: `Failed to get trips: ${error}`
-            }
+            },
+            success: false
         })
     }
 })
@@ -70,7 +74,7 @@ app.get("/trips", async (req, res) => {
 app.get(/\/trips\/[\w]+\/\d{4}-\d{2}-\d{2}\/\d{2}:\d{2}$/, async (req, res) => {
     try {
         const query: Parameters<typeof db.query.tripsTable.findFirst>[0] = {
-            where: {tripId: req.path.slice(7)},
+            where: { tripId: req.path.slice(7) },
             with: {},
         }
         if (req.query.withEvents !== undefined) query.with!.events = true
@@ -78,21 +82,23 @@ app.get(/\/trips\/[\w]+\/\d{4}-\d{2}-\d{2}\/\d{2}:\d{2}$/, async (req, res) => {
         res.json({
             data: {
                 trip: await db.query.tripsTable.findFirst(query)
-            }
+            },
+            success: true
         })
     } catch (error) {
         res.status(500).json({
             error: {
                 status: 500,
                 message: `Failed to get trips: ${error}`
-            }
+            },
+            success: false
         })
     }
 })
 
 app.get("/trips/:oday/:ref", async (req, res) => {
     try {
-        const filters = req.params.ref.split(",").map(r => transportMode.enumValues.some(v => v === r) ? {transportMode: r as typeof transportMode.enumValues[number]} :/^\d{2}:\d{2}$/.test(r) ? {startTime: r} : /^\d{1,2}$/.test(r) ? {operator: Number(r)}: {routeId: r})
+        const filters = req.params.ref.split(",").map(r => transportMode.enumValues.some(v => v === r) ? { transportMode: r as typeof transportMode.enumValues[number] } : /^\d{2}:\d{2}$/.test(r) ? { startTime: r } : /^\d{1,2}$/.test(r) ? { operator: Number(r) } : { routeId: r })
         const withQuery: NonNullable<Parameters<typeof db.query.tripsTable.findFirst>[0]>["with"] = {}
 
         if (req.query.withEvents !== undefined) withQuery.events = true
@@ -102,21 +108,23 @@ app.get("/trips/:oday/:ref", async (req, res) => {
                 trips: await db.query.tripsTable.findMany({
                     where: {
                         AND: [{
-                            operatingDay: {eq: new Date(req.params.oday)},
+                            operatingDay: { eq: new Date(req.params.oday) },
                         }, {
                             AND: filters
                         }]
                     },
                     with: withQuery
                 })
-            }
+            },
+            success: true
         })
     } catch (error) {
         res.status(500).json({
             error: {
                 status: 500,
                 message: `Failed to get trips: ${error}`
-            }
+            },
+            success: false
         })
     }
 })
@@ -131,14 +139,16 @@ app.get("/racepair", async (req, res) => {
         error: {
             status: 400,
             message: `Invalid maxSeparation. Expected number in minutes`
-        }
+        },
+        success: false
     })
 
     if (typeof maxLengthDiff != "number" || Number.isNaN(maxLengthDiff)) return res.status(400).json({
         error: {
             status: 400,
             message: `Invalid maxLengthDiff. Expected number in minutes`
-        }
+        },
+        success: false
     })
 
     const trips1 = alias(tripsTable, "trips1")
@@ -194,14 +204,16 @@ app.get("/racepair", async (req, res) => {
                 data: {
                     first,
                     second
-                }
+                },
+                success: true
             })
         }
         res.status(500).json({
             error: {
                 status: 500,
                 message: `Failed to get find race pair`
-            }
+            },
+            success: false
         })
 
     } catch (error) {
@@ -209,7 +221,8 @@ app.get("/racepair", async (req, res) => {
             error: {
                 status: 500,
                 message: `Failed to get race pair: ${error}`
-            }
+            },
+            success: false
         })
     }
 })

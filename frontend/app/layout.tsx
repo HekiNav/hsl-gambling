@@ -22,10 +22,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
 
   return (
     <html lang="en" className={gothamXNarrow.className + gothamRounded.className}>
-      <body className="bg-5">
+      <body className="bg-5 h-screen flex flex-col">
         <SessionProvider session={session}>
           <NavBar></NavBar>
-          {children}
+          <div className="grow w-full">
+            {children}
+          </div>
         </SessionProvider>
       </body>
     </html>
