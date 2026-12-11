@@ -1,10 +1,12 @@
 "use server"
 
 import z from "zod"
-import { raceGameTable } from "../db/schema"
-import { APITrip, DigitransitRoute, DigitransitStop, getRacePair, getTripDetails } from "../lib/api"
+import { raceGameTable, usersTable } from "../db/schema"
+import { APITrip, DigitransitRoute, DigitransitStop, getRacePair, getTripDetails, getTripEvents } from "../lib/api"
 import getDB from "../lib/db"
 import { getSession } from "../lib/session"
+import { eq } from "drizzle-orm"
+import { executeTransaction } from "../lib/transaction"
 
 export interface RaceGameState<T extends string> {
     step: T,
@@ -16,10 +18,18 @@ export type APITripWithRouteAndStop = APITrip & { route: DigitransitRoute, stops
 
 export interface RaceGameBetPlacingState extends RaceGameState<"bet_placing"> {
     trips: [APITripWithRouteAndStop, APITripWithRouteAndStop],
-    gameId: string
+    gameId: string,
+    balance: number
 }
 
-export type AnyRaceGameState = RaceGameBetPlacingState | RaceGameStartState
+export interface RaceGameBetPlacedState extends RaceGameState<"bet_placed"> {
+    trips: [APITripWithRouteAndStop, APITripWithRouteAndStop],
+    gameId: string,
+    betTarget: 0 | 1,
+    betAmount: number
+}
+
+export type AnyRaceGameState = RaceGameBetPlacingState | RaceGameStartState | RaceGameBetPlacedState
 
 export interface RaceGameAction<T extends string> {
     type: T
@@ -29,7 +39,11 @@ export interface RaceGameStartAction extends RaceGameAction<"start"> {
     mode: string
 }
 
-export type AnyRaceGameAction = RaceGameStartAction
+export interface RaceGameBetAction extends RaceGameAction<"bet"> {
+    betTarget: 0 | 1,
+    betAmount: number
+}
+export type AnyRaceGameAction = RaceGameStartAction | RaceGameBetAction
 
 
 export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): Promise<AnyRaceGameState> {
@@ -64,6 +78,7 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                     trip1: racePairData.data.first.trip.tripId,
                     trip2: racePairData.data.second.trip.tripId
                 }).returning({ gameId: raceGameTable.gameId })
+            const userBalanceData = await db.query.usersTable.findFirst({columns: {balance: true}, where: {userId: session.userId}})
             if (!new_game) return {
                 step: "start",
                 error: `Server error 500: Error while inserting to database`
@@ -73,9 +88,11 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                 step: "start",
                 error: `Server error 500: Error while fetching data from Digitransit`
             }
+            console.log(userBalanceData)
             return {
                 step: "bet_placing",
                 gameId: new_game.gameId,
+                balance: userBalanceData?.balance || 0,
                 trips: [{
                     ...racePairData.data.first.trip,
                     route: first_route.data?.fuzzyTrip?.route || (first_route.data?.route!),
@@ -84,7 +101,46 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                     ...racePairData.data.second.trip,
                     route: second_route.data?.fuzzyTrip?.route || (first_route.data?.route!),
                     stops: second_route.data?.fuzzyTrip?.stops || (first_route.data?.route?.stops!)
-                }]
+                }],
+            }
+        case "bet":
+            if (state.step != "bet_placing") return {
+                step: "start"
+            }
+            const userBalance = await db.query.usersTable.findFirst({ where: { userId: session.userId }, columns: { balance: true } })
+            const parsedBet = await z.object(
+                {
+                    amount: z
+                        .number()
+                        .min(1, { error: "Bet must be at least 1" })
+                        .max(userBalance?.balance || 0, { error: "You cannot bet more than your balance" }),
+                    target: z.union([z.literal(0), z.literal(1)], { error: "Bet target invalid" })
+                }, { error: "Invalid bet" }).safeParseAsync({ amount: action.betAmount, target: action.betTarget })
+            if (!parsedBet.success) return {
+                step: "start",
+                error: z.treeifyError(parsedBet.error).errors.join(", ")
+            }
+            await db
+                .update(raceGameTable)
+                .set({ betTarget: parsedBet.data.target })
+                .where(eq(raceGameTable.gameId, state.gameId))
+            await executeTransaction({
+                amount: parsedBet.data.amount,
+                gameId: state.gameId,
+                type: "bet",
+                fromUserId: session.userId
+            })
+            const fullTrips = await Promise.all(state.trips.map(async t => {
+                const response = await getTripEvents(t.tripId)
+                if (!response.success) return t
+                return {...t, events: response.data.events!}
+            })) as [APITripWithRouteAndStop, APITripWithRouteAndStop]
+            return {
+                step: "bet_placed",
+                betAmount: parsedBet.data.amount,
+                betTarget: parsedBet.data.target,
+                gameId: state.gameId,
+                trips: fullTrips
             }
     }
 }

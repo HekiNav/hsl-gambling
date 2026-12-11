@@ -12,7 +12,7 @@ export const usersTable = sqliteTable("users_table", {
   password: text().notNull(),
   role: text().$type<Role>().default("user").notNull(),
   createdAt: int().$defaultFn(() => Date.now()).notNull(),
-  balance: int().default(0).notNull()
+  balance: int().default(500).notNull()
 });
 
 export const dailyBonusTable = sqliteTable("daily_bonus_table", {
@@ -39,8 +39,10 @@ export const raceGameTable = sqliteTable("race_game_table", {
   trip1: text().notNull(),
   trip2: text().notNull(), 
   state: text().$type<GameState>().notNull(),
+  betTarget: int().$type<0 | 1>(),
   winState: int({mode: "boolean"}),
   mode: text().$type<RaceType>().notNull()
 })
 
-export type User = typeof usersTable.$inferSelect;
+export type User = typeof usersTable.$inferInsert;
+export type Transaction = typeof transactionsTable.$inferInsert;

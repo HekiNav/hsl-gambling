@@ -62,6 +62,21 @@ export async function getRacePair(): Promise<RacepairAPIMessage> {
         }
     }
 }
+export async function getTripEvents(tripId: string): Promise<APIMessage<APITrip>> {
+    const response = await fetch(process.env.API_URL + "/trips/" + tripId + "/&withEvents")
+    try {
+        const json = await response.json()
+        return json as APIMessage<APITrip>
+    } catch (error) {
+        return {
+            error: {
+                status: response.status,
+                message: response.statusText
+            },
+            success: false
+        }
+    }
+}
 export type TripQueryResult = { data?: { fuzzyTrip?: { stops?: DigitransitStop[], route?: DigitransitRoute }, route?: DigitransitRoute & { stops?: DigitransitStop[] } } }
 export async function getTripDetails(trip: APITrip): Promise<null | TripQueryResult> {
     const response = await fetch(process.env.DIGITRANSIT_URL || "", {
