@@ -14,5 +14,5 @@ export function score(mode: RaceType, trip: APITrip, decodedShape: Decoded<typeo
     const s = modeScoreFunctions[mode]
     return (s.type === "event" ? 
         s.score(trip.events?.filter(e => !beforeTime || dateStringtoEpoch(e.timestamp) <= beforeTime) || []) : 
-        s.score(decodedShape.filter(e => !beforeTime || e.time <= beforeTime))) || 0
+        s.score(decodedShape.filter(e => !beforeTime || e.time * 1000 <= beforeTime))) || 0
 }

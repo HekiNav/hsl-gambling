@@ -1,7 +1,7 @@
 "use client"
 
 import { AnyRaceGameAction, AnyRaceGameState, APITripWithRouteAndStop, race } from "@/app/actions/race"
-import { startTransition, useActionState, useEffect, useState } from "react"
+import { memo, startTransition, useActionState, useEffect, useMemo, useRef, useState } from "react"
 import { redirect, useSearchParams } from "vinext/shims/navigation"
 import { categories } from "../page"
 import Button from "@/app/components/button"
@@ -10,7 +10,7 @@ import Input from "@/app/components/input"
 import { useSession } from "@/app/hooks/session"
 import { RaceType } from "@/app/db/schema"
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { Map } from '@vis.gl/react-maplibre';
+import { Map, MapRef } from '@vis.gl/react-maplibre';
 import { score } from "@/app/lib/race"
 import { decode, encodingConfig } from "@/app/lib/encoding"
 import { dateStringtoEpoch } from "@/app/lib/util"
@@ -38,11 +38,12 @@ export default function RaceGamePage() {
         console.log(state.trips)
         let i = 0
         let timeout = setInterval(() => {
-            setRaceTime(start + i * 6_000)
+            setRaceTime((start + i * 6_000))
             i++
             if (start + i * 6_000 > end) clearInterval(timeout)
         }, 100)
         setRaceTime(start)
+        return () => clearInterval(timeout)
     }, [state])
 
     return <main className="w-full h-full">
@@ -50,6 +51,7 @@ export default function RaceGamePage() {
             <section className="flex flex-col gap-8 px-12">
                 <h1 className="text-blue text-4xl font-round font-medium">Race: {game?.name}</h1>
                 <p className="font-round text-xl">Start by pressing the button below</p>
+                <p className="text-error">{state?.error}</p>
                 <Button className="w-80 text-3xl!" loading={isPending} onClick={() => startTransition(() => action({ type: "start", mode: params.get("mode")! }))}>Start</Button>
             </section>
         </main>}
@@ -69,6 +71,7 @@ export default function RaceGamePage() {
                     <Button disabled={isPending} slim className="min-w-min!" onClick={() => setBetAmount(1000)}>1000</Button>
                     <Button disabled={isPending} slim className="min-w-min!" onClick={() => setBetAmount(state.balance)}>All in</Button>
                 </div>
+                <p className="text-error">{state?.error}</p>
                 <Button loading={isPending} className="min-w-min!" onClick={() => {
                     if (!betAmount || bet === null || bet === undefined) return alert("Please select a trip and enter a valid amount")
                     startTransition(() => action({ type: "bet", betAmount: betAmount, betTarget: bet }))
@@ -78,8 +81,9 @@ export default function RaceGamePage() {
         {state.step == "bet_placed" && <main className="bg-white px-6 py-10 md:w-400 md:max-w-10/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
             <section className="flex flex-col gap-8 px-12">
                 <h1 className="text-blue text-3xl font-round font-medium">{game?.winDesc}</h1>
+                <p className="text-error">{state?.error}</p>
                 <div className="flex flex-row justify-between gap-4 items-center">
-                    <span>{new Date(raceTime).getHours()}:{new Date(raceTime).getMinutes()}:{new Date(raceTime).getSeconds()}</span>
+                    <span>{new Date(raceTime).getHours()}:{new Date(raceTime).getMinutes().toString().padStart(2, "0")}</span>
                 </div>
                 <div className="flex flex-row justify-between gap-4 items-center">
                     <TripMapCard trip={state.trips[0]} mode={game?.id as RaceType} time={raceTime}></TripMapCard>
@@ -100,24 +104,30 @@ function TripCard({ trip, bet, setBet }: { trip: APITripWithRouteAndStop, bet: b
         <Button className={`w-full border-1 text-md! mt-8 transition-500 transition-all ${bet ? "bg-blue! text-white! border-transparent" : "border-30 bg-white! text-blue!"}`} onClick={setBet}>{bet ? "Selected" : "Select"}</Button>
     </Card>
 }
-
+const MemoedMap = memo(Map)
 function TripMapCard({ trip, mode, time }: { trip: APITripWithRouteAndStop, mode: RaceType, time: number }) {
+    const shape = useMemo(() => decode(trip.shape?.data || "", encodingConfig), [trip])
+    const filteredShape = shape.filter(s => s.time <= time / 1000)
+    const lastPoint = filteredShape[filteredShape.length - 1]
+    const map = useRef<MapRef>(null)
     useEffect(() => {
-        console.log(time)
-    })
-    const shape = decode(trip.shape?.data || "", encodingConfig)
+        console.log(lastPoint, filteredShape)
+        if (!lastPoint) return
+        map.current?.setCenter([lastPoint.lng, lastPoint.lat])
+    }, [time])
     return <Card header={`Route ${trip.route.shortName || trip.route.longName}`} className="grow h-full">
         <div className="w-auto -mx-4 -mt-4 mb-4">
             <Map
-                interactive={false}
+                interactive={true}
+                ref={map}
                 initialViewState={{
-                    longitude: -100,
-                    latitude: 40,
-                    zoom: 3.5
+                    zoom: 14,
+                    latitude: 60,
+                    longitude: 24
                 }}
                 attributionControl={false}
                 style={{ width: "100%", height: "60vh" }}
-                mapStyle="https://demotiles.maplibre.org/style.json"
+                mapStyle="/map_style.json"
             />
         </div>
 
@@ -125,7 +135,7 @@ function TripMapCard({ trip, mode, time }: { trip: APITripWithRouteAndStop, mode
             {mode == "stop_count" && <>
                 <h2 className="w-full text-center text-lg font-round">Stops</h2>
                 <div className="w-full text-center text-2xl font-medium font-round text-blue">
-                    {score(mode, trip, shape)}
+                    {score(mode, trip, shape, time)}
                 </div>
             </>}
         </div>
