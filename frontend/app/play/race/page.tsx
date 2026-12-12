@@ -11,6 +11,9 @@ import { useSession } from "@/app/hooks/session"
 import { RaceType } from "@/app/db/schema"
 import 'maplibre-gl/dist/maplibre-gl.css'
 import { Map } from '@vis.gl/react-maplibre';
+import { score } from "@/app/lib/race"
+import { decode, encodingConfig } from "@/app/lib/encoding"
+import { dateStringtoEpoch } from "@/app/lib/util"
 
 export default function RaceGamePage() {
 
@@ -76,6 +79,9 @@ export default function RaceGamePage() {
             <section className="flex flex-col gap-8 px-12">
                 <h1 className="text-blue text-3xl font-round font-medium">{game?.winDesc}</h1>
                 <div className="flex flex-row justify-between gap-4 items-center">
+                    <span>{new Date(raceTime).getHours()}:{new Date(raceTime).getMinutes()}:{new Date(raceTime).getSeconds()}</span>
+                </div>
+                <div className="flex flex-row justify-between gap-4 items-center">
                     <TripMapCard trip={state.trips[0]} mode={game?.id as RaceType} time={raceTime}></TripMapCard>
                     <span className="font-round text-blue text-4xl font-medium">vs</span>
                     <TripMapCard trip={state.trips[1]} mode={game?.id as RaceType} time={raceTime}></TripMapCard>
@@ -99,6 +105,7 @@ function TripMapCard({ trip, mode, time }: { trip: APITripWithRouteAndStop, mode
     useEffect(() => {
         console.log(time)
     })
+    const shape = decode(trip.shape?.data || "", encodingConfig)
     return <Card header={`Route ${trip.route.shortName || trip.route.longName}`} className="grow h-full">
         <div className="w-auto -mx-4 -mt-4 mb-4">
             <Map
@@ -118,12 +125,9 @@ function TripMapCard({ trip, mode, time }: { trip: APITripWithRouteAndStop, mode
             {mode == "stop_count" && <>
                 <h2 className="w-full text-center text-lg font-round">Stops</h2>
                 <div className="w-full text-center text-2xl font-medium font-round text-blue">
-                    {trip.events?.filter(e => e.eventType == "ars" && dateStringtoEpoch(e.timestamp) <= time).length || "0"}    
+                    {score(mode, trip, shape)}
                 </div>
             </>}
         </div>
     </Card>
-}
-function dateStringtoEpoch(date: string) {
-    return new Date(date).getTime()
 }
