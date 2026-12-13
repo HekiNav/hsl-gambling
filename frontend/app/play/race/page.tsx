@@ -10,10 +10,15 @@ import Input from "@/app/components/input"
 import { useSession } from "@/app/hooks/session"
 import { RaceType } from "@/app/db/schema"
 import 'maplibre-gl/dist/maplibre-gl.css'
-import { Map, MapRef } from '@vis.gl/react-maplibre';
-import { score } from "@/app/lib/race"
+import { Layer, Map, MapRef, Source } from '@vis.gl/react-maplibre';
+import { filter, score } from "@/app/lib/race"
 import { decode, encodingConfig } from "@/app/lib/encoding"
-import { dateStringtoEpoch } from "@/app/lib/util"
+import { dateStringtoEpoch, getRouteColor, invLerp, lerp } from "@/app/lib/util"
+import * as GEOJson from "geojson"
+import { GeoJSONSource } from "maplibre-gl"
+import Link from "vinext/shims/link"
+
+const fps = 60
 
 export default function RaceGamePage() {
 
@@ -30,18 +35,21 @@ export default function RaceGamePage() {
     const [bet, setBet] = useState<null | 0 | 1>()
     const [betAmount, setBetAmount] = useState<number | null>(100)
     const [raceTime, setRaceTime] = useState<number>(Date.now())
+    const [raceComplete, setRaceComplete] = useState<boolean>(false)
 
     useEffect(() => {
         if (state.step != "bet_placed") return
         const start = Math.min(...state.trips.map(t => dateStringtoEpoch(t.shape?.startTime!)))
         const end = Math.max(...state.trips.map(t => dateStringtoEpoch(t.shape?.endTime!)))
-        console.log(state.trips)
         let i = 0
         let timeout = setInterval(() => {
-            setRaceTime((start + i * 6_000))
+            setRaceTime((start + i * (60_000 / fps)))
             i++
-            if (start + i * 6_000 > end) clearInterval(timeout)
-        }, 100)
+            if (start + (i - 10) * (60_000 / fps) > end) {
+                clearInterval(timeout)
+                setRaceComplete(true)
+            }
+        }, 1000 / fps)
         setRaceTime(start)
         return () => clearInterval(timeout)
     }, [state])
@@ -80,15 +88,27 @@ export default function RaceGamePage() {
         </main>}
         {state.step == "bet_placed" && <main className="bg-white px-6 py-10 md:w-400 md:max-w-10/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
             <section className="flex flex-col gap-8 px-12">
-                <h1 className="text-blue text-3xl font-round font-medium">{game?.winDesc}</h1>
-                <p className="text-error">{state?.error}</p>
-                <div className="flex flex-row justify-between gap-4 items-center">
-                    <span>{new Date(raceTime).getHours()}:{new Date(raceTime).getMinutes().toString().padStart(2, "0")}</span>
+                <div className="flex flex-row justify-between gap-4 items-center justify-between">
+                    <h1 className="text-blue text-3xl font-round font-medium">{game?.winDesc}</h1>
+                    <span className="font-medium text-2xl rounded-full text-white p-2 bg-blue px-4 w-25 text-center">{new Date(raceTime).getHours()}:{new Date(raceTime).getMinutes().toString().padStart(2, "0")}</span>
                 </div>
-                <div className="flex flex-row justify-between gap-4 items-center">
-                    <TripMapCard trip={state.trips[0]} mode={game?.id as RaceType} time={raceTime}></TripMapCard>
-                    <span className="font-round text-blue text-4xl font-medium">vs</span>
-                    <TripMapCard trip={state.trips[1]} mode={game?.id as RaceType} time={raceTime}></TripMapCard>
+                {state.error && <p className="text-error">{state?.error}</p>}
+                <div className="flex flex-row justify-between gap-4 items-center justify-between">
+                    <TripMapCard trip={state.trips[0]} mode={game?.id as RaceType} time={raceTime} bet={state.betTarget == 0}></TripMapCard>
+                    <span className="font-round text-blue text-4xl font-medium text-center">vs</span>
+                    <TripMapCard trip={state.trips[1]} mode={game?.id as RaceType} time={raceTime} bet={state.betTarget == 1}></TripMapCard>
+                </div>
+                <Button className="w-80 text-3xl! mx-auto" disabled={!raceComplete} loading={isPending} onClick={() => startTransition(() => action({ type: "payout" }))}>Next</Button>
+            </section>
+        </main>}
+        {state.step == "results" && <main className="bg-white px-6 py-10 md:w-250 md:max-w-8/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
+            <section className="flex flex-col gap-8 px-12">
+                <h1 className="text-blue text-4xl font-round font-medium">Results</h1>
+                <p className="font-round text-xl">{state.winState ? `You bet correctly and won ${state.payout} coins!` : "Your bet lost. Better luck next time"}</p>
+                <p className="text-error">{state?.error}</p>
+                <div>
+                    <Button className="w-fit! mr-4" loading={isPending} onClick={() => startTransition(() => action({ type: "start", mode: state.mode }))}>Play Again</Button>
+                    <Link href="/play/"><Button disabled={isPending} className="w-fit!">Change gamemode</Button></Link>
                 </div>
             </section>
         </main>}
@@ -96,7 +116,7 @@ export default function RaceGamePage() {
 }
 
 function TripCard({ trip, bet, setBet }: { trip: APITripWithRouteAndStop, bet: boolean, setBet: () => void }) {
-    return <Card header={`Route ${trip.route.shortName || trip.route.longName}`} className="max-w-4/10 h-full">
+    return <Card header={`Route ${trip.route.shortName || trip.route.longName}`} className="w-4/10! h-max! grow">
         <p className="font-round">
             Departure time: <b className="font-medium">{trip.startTime.slice(0, 5)}</b> <br />
             Route: <b className="font-medium">{trip.stops[0].name}</b> to <b className="font-medium">{trip.stops[trip.stops.length - 1].name}</b>
@@ -105,30 +125,102 @@ function TripCard({ trip, bet, setBet }: { trip: APITripWithRouteAndStop, bet: b
     </Card>
 }
 const MemoedMap = memo(Map)
-function TripMapCard({ trip, mode, time }: { trip: APITripWithRouteAndStop, mode: RaceType, time: number }) {
+function TripMapCard({ trip, mode, time, bet }: { trip: APITripWithRouteAndStop, mode: RaceType, time: number, bet: boolean }) {
     const shape = useMemo(() => decode(trip.shape?.data || "", encodingConfig), [trip])
     const filteredShape = shape.filter(s => s.time <= time / 1000)
     const lastPoint = filteredShape[filteredShape.length - 1]
+    const nextPoint = lastPoint && shape[filteredShape.length]
+    const progress = lastPoint && invLerp(lastPoint?.time * 1000 || time - 1, nextPoint?.time * 1000 || time + 1, time)
+    const interpolatedShape = progress ? [...filteredShape, { lng: lerp(lastPoint?.lng, nextPoint?.lng, progress), lat: lerp(lastPoint?.lat, nextPoint?.lat, progress) }] : filteredShape
+    const currPoint = interpolatedShape[interpolatedShape.length - 1]
     const map = useRef<MapRef>(null)
     useEffect(() => {
-        console.log(lastPoint, filteredShape)
-        if (!lastPoint) return
-        map.current?.setCenter([lastPoint.lng, lastPoint.lat])
+        if (!currPoint || !currPoint.lat || !currPoint.lng) return
+        map.current?.panTo([currPoint.lng, currPoint.lat], { duration: 500, animate: true });
+        (map.current?.getSource("trip") as GeoJSONSource)?.setData(geojson)
     }, [time])
-    return <Card header={`Route ${trip.route.shortName || trip.route.longName}`} className="grow h-full">
+
+    const geojson: GEOJson.FeatureCollection = {
+        type: "FeatureCollection",
+        features: [
+            {
+                type: "Feature",
+                geometry: {
+                    type: "LineString",
+                    coordinates: (interpolatedShape || []).map(s => [s.lng, s.lat])
+                },
+                properties: {
+                    type: "shape"
+                }
+            },
+            {
+                type: "Feature",
+                geometry: {
+                    type: "Point",
+                    coordinates: [currPoint?.lng || 60, currPoint?.lat || 25]
+                },
+                properties: {
+                    type: "non-poi"
+                }
+            },
+            ...(filter(mode, trip, shape, time).flatMap((a, i) => a.map<GeoJSON.Feature<GeoJSON.Point, { type: "poi" | "non-poi" }>>(poi => ({
+                type: "Feature",
+                geometry: {
+                    type: "Point",
+                    coordinates: [poi?.lng || 25, poi?.lat || 60]
+                },
+                properties: {
+                    type: i == 0 ? "poi" : "non-poi"
+                }
+            }))))
+        ]
+    }
+
+    return <Card header={`Route ${trip.route.shortName || trip.route.longName} ${bet ? "(Your bet)" : ""}`} className="grow h-full min-w-4/10!">
         <div className="w-auto -mx-4 -mt-4 mb-4">
             <Map
-                interactive={true}
+                interactive={false}
                 ref={map}
                 initialViewState={{
-                    zoom: 14,
-                    latitude: 60,
-                    longitude: 24
+                    zoom: 13,
+                    latitude: shape[0].lat,
+                    longitude: shape[0].lng
                 }}
                 attributionControl={false}
-                style={{ width: "100%", height: "60vh" }}
+                style={{ width: "100%", height: "50vh" }}
                 mapStyle="/map_style.json"
-            />
+            >
+                <Source id="trip" type="geojson" data={{ type: "FeatureCollection", features: [] }}>
+                    <Layer type="line" filter={["==", ["get", "type"], "shape"]}
+                        paint={{
+                            "line-width": 5,
+                            "line-color": getRouteColor(trip.route.type),
+                        }}
+                        layout={{
+                            "line-cap": "round",
+                            "line-join": "round"
+                        }} />
+                    <Layer type="circle" filter={["==", ["get", "type"], "non-poi"]}
+                        paint={{
+                            "circle-color": getRouteColor(trip.route.type),
+                            "circle-radius": 6,
+                        }}
+                    />
+                    <Layer type="circle" filter={["==", ["get", "type"], "poi"]}
+                        paint={{
+                            "circle-color": getRouteColor(trip.route.type),
+                            "circle-radius": 10,
+                        }}
+                    />
+                    <Layer type="circle" filter={["==", ["get", "type"], "poi"]}
+                        paint={{
+                            "circle-color": "white",
+                            "circle-radius": 6,
+                        }}
+                    />
+                </Source>
+
+            </Map>
         </div>
 
         <div className="font-round">
@@ -138,6 +230,17 @@ function TripMapCard({ trip, mode, time }: { trip: APITripWithRouteAndStop, mode
                     {score(mode, trip, shape, time)}
                 </div>
             </>}
+            {mode == "total_delay" && <>
+                <h2 className="w-full text-center text-lg font-round">Delay</h2>
+                <div className="w-full text-center text-2xl font-medium font-round text-blue">
+                    {secondsToDelay(score(mode, trip, shape, time))}
+                </div>
+            </>}
         </div>
     </Card>
+}
+function secondsToDelay(s: number) {
+    if (Math.abs(s) < 60) return <span className="text-green">On time</span>
+    if (s < 0) return <span className="text-cyan">{Math.round(s / 30) / 2} min</span>
+    if (s > 0) return <span className="text-yellow">{Math.round(s / 30) / 2} min</span>
 }

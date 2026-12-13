@@ -1,12 +1,14 @@
 "use server"
 
 import z from "zod"
-import { raceGameTable, usersTable } from "../db/schema"
+import { raceGameTable, RaceType, usersTable } from "../db/schema"
 import { APITrip, DigitransitRoute, DigitransitStop, getRacePair, getTripDetails, getTripEventsAndShape } from "../lib/api"
 import getDB from "../lib/db"
 import { getSession } from "../lib/session"
 import { eq } from "drizzle-orm"
 import { executeTransaction } from "../lib/transaction"
+import { score } from "../lib/race"
+import { decode, encodingConfig } from "../lib/encoding"
 
 export interface RaceGameState<T extends string> {
     step: T,
@@ -19,17 +21,27 @@ export type APITripWithRouteAndStop = APITrip & { route: DigitransitRoute, stops
 export interface RaceGameBetPlacingState extends RaceGameState<"bet_placing"> {
     trips: [APITripWithRouteAndStop, APITripWithRouteAndStop],
     gameId: string,
-    balance: number
+    balance: number,
+    mode: RaceType
 }
 
 export interface RaceGameBetPlacedState extends RaceGameState<"bet_placed"> {
     trips: [APITripWithRouteAndStop, APITripWithRouteAndStop],
     gameId: string,
     betTarget: 0 | 1,
-    betAmount: number
+    betAmount: number,
+    mode: RaceType
 }
 
-export type AnyRaceGameState = RaceGameBetPlacingState | RaceGameStartState | RaceGameBetPlacedState
+export interface RaceGameResultsState extends RaceGameState<"results"> {
+    trips: [APITripWithRouteAndStop, APITripWithRouteAndStop],
+    gameId: string,
+    winState: boolean,
+    payout: number,
+    mode: RaceType
+}
+
+export type AnyRaceGameState = RaceGameBetPlacingState | RaceGameStartState | RaceGameBetPlacedState | RaceGameResultsState
 
 export interface RaceGameAction<T extends string> {
     type: T
@@ -43,7 +55,9 @@ export interface RaceGameBetAction extends RaceGameAction<"bet"> {
     betTarget: 0 | 1,
     betAmount: number
 }
-export type AnyRaceGameAction = RaceGameStartAction | RaceGameBetAction
+export interface RaceGamePayoutAction extends RaceGameAction<"payout"> {
+}
+export type AnyRaceGameAction = RaceGameStartAction | RaceGameBetAction | RaceGamePayoutAction
 
 
 export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): Promise<AnyRaceGameState> {
@@ -78,7 +92,7 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                     trip1: racePairData.data.first.trip.tripId,
                     trip2: racePairData.data.second.trip.tripId
                 }).returning({ gameId: raceGameTable.gameId })
-            const userBalanceData = await db.query.usersTable.findFirst({columns: {balance: true}, where: {userId: session.userId}})
+            const userBalanceData = await db.query.usersTable.findFirst({ columns: { balance: true }, where: { userId: session.userId } })
             if (!new_game) return {
                 step: "start",
                 error: `Server error 500: Error while inserting to database`
@@ -102,6 +116,7 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                     route: second_route.data?.fuzzyTrip?.route || (first_route.data?.route!),
                     stops: second_route.data?.fuzzyTrip?.stops || (first_route.data?.route?.stops!)
                 }],
+                mode: parsedMode.data
             }
         case "bet":
             if (state.step != "bet_placing") return {
@@ -134,14 +149,44 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                 const response = await getTripEventsAndShape(t.tripId)
                 console.log(response)
                 if (!response.success) return t
-                return {...t, events: response.data.trip.events, shape: response.data.trip.shape}
+                return { ...t, events: response.data.trip.events, shape: response.data.trip.shape }
             })) as [APITripWithRouteAndStop, APITripWithRouteAndStop]
             return {
                 step: "bet_placed",
                 betAmount: parsedBet.data.amount,
                 betTarget: parsedBet.data.target,
                 gameId: state.gameId,
-                trips: fullTrips
+                trips: fullTrips,
+                mode: state.mode
             }
+        case "payout":
+            if (state.step != "bet_placed") return {
+                step: "start"
+            }
+            const score_0 = score(state.mode, state.trips[0], decode(state.trips[0].shape?.data || "", encodingConfig))
+            const score_1 = score(state.mode, state.trips[1], decode(state.trips[1].shape?.data || "", encodingConfig))
+            const winningTrip = score_0 > score_1 ? 0 : 1
+            const winState = state.betTarget === winningTrip
+            const payout = winState ? state.betAmount * 2 : 0
+            await db
+                .update(raceGameTable)
+                .set({
+                    state: "complete",
+                    winState
+                })
+            if (winState) {
+                await executeTransaction({
+                    amount: state.betAmount * 2,
+                    gameId: state.gameId,
+                    type: "payout",
+                    toUserId: session.userId
+                })
+            }
+            return {
+                ...state,
+                step: "results",
+                payout,
+                winState
+            } as RaceGameResultsState
     }
 }
