@@ -22,20 +22,6 @@ export interface GameCard {
 
 export const categories: GameCategory[] = [
     {
-        name: "Classic",
-        desc: "You are given a bus that is about to arrive at a stop. Will it stop or drive past? You have to guess.",
-        games: [
-            {
-                name: "Classic",
-                desc: "Just the classic game",
-                link: "/play/classic/",
-                id: "classic",
-                winDesc: "You win if the bus stops"
-            }
-        ],
-        id: "classic"
-    },
-    {
         name: "Race",
         desc: "Two vehicles are racing. Bet on which one beats the other in various statistics.",
         games: [
@@ -55,7 +41,21 @@ export const categories: GameCategory[] = [
             }
         ],
         id: "race"
-    }
+    },
+    {
+        name: "Classic (not available yet)",
+        desc: "You are given a bus that is about to arrive at a stop. Will it stop or drive past? You have to guess.",
+        games: [
+            {
+                name: "Classic",
+                desc: "Just the classic game",
+                link: "/play/classic/",
+                id: "classic",
+                winDesc: "You win if the bus stops"
+            }
+        ],
+        id: "classic"
+    },
 ]
 
 export default function PlayPage() {

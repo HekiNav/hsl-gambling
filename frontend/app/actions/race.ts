@@ -132,8 +132,8 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                     target: z.union([z.literal(0), z.literal(1)], { error: "Bet target invalid" })
                 }, { error: "Invalid bet" }).safeParseAsync({ amount: action.betAmount, target: action.betTarget })
             if (!parsedBet.success) return {
-                step: "start",
-                error: z.treeifyError(parsedBet.error).errors.join(", ")
+                ...state,
+                error: z.treeifyError(parsedBet.error).properties?.amount?.errors.join(", ")
             }
             await db
                 .update(raceGameTable)
