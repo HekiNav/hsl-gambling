@@ -1,0 +1,5 @@
+COOKIE_PASSWORD=""
+
+API_URL="https://hsl-stats-api.hekinav.dev"
+
+DIGITRANSIT_URL="https://api.digitransit.fi/routing/v2/hsl/gtfs/v1?digitransit-subscription-key=<GET_YOUR_OWN>"

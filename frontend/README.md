@@ -1,8 +1,9 @@
-# vinext app
+# HSL Gambling Frontend
 
-This project was created with create-vinext-app.
+## Usage
 
-## Scripts
+1. Make sure to fill out .dev.vars and .env according to their templates
+2. Initialize db `pnpm drizzle-kit generate` & `pnpm drizzle-kit migrate`
 
 - `pnpm run dev` starts the vinext dev server.
 - `pnpm run build` builds the Cloudflare Worker output.
