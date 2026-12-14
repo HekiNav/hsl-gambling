@@ -39,7 +39,9 @@ export default function RaceGamePage() {
     const [raceComplete, setRaceComplete] = useState<boolean>(false)
 
     useEffect(() => {
+        if (state.step == "bet_placing") setRaceComplete(false)
         if (state.step != "bet_placed") return
+        setBet(null)
         const start = Math.min(...state.trips.map(t => dateStringtoEpoch(t.shape?.startTime!)))
         const end = Math.max(...state.trips.map(t => dateStringtoEpoch(t.shape?.endTime!)))
         let i = 0
@@ -76,9 +78,9 @@ export default function RaceGamePage() {
                 <div className="flex md:flex-row flex-col justify-start gap-4 items-center">
                     <Input disabled={isPending} type="number" id="bet_amount" value={betAmount || ""} onChange={(e) => setBetAmount(e.target.value ? Number(e.target.value) : null)}></Input>
                     <div className="w-full shrink flex flex-row gap-1 md:justify-start justify-center">
-                        <Button disabled={isPending} slim className="min-w-min!" onClick={() => setBetAmount(10)}>10</Button>
-                        <Button disabled={isPending} slim className="min-w-min!" onClick={() => setBetAmount(100)}>100</Button>
-                        <Button disabled={isPending} slim className="min-w-min!" onClick={() => setBetAmount(1000)}>1000</Button>
+                        <Button disabled={isPending} slim className="min-w-min!" onClick={() => betAmount && betAmount % 10 == 0 && betAmount < 100 ? setBetAmount(betAmount + 10) : setBetAmount(10)}>10</Button>
+                        <Button disabled={isPending} slim className="min-w-min!" onClick={() => betAmount && betAmount % 100 == 0 && betAmount < 1000 ? setBetAmount(betAmount + 100) : setBetAmount(100)}>100</Button>
+                        <Button disabled={isPending} slim className="min-w-min!" onClick={() => betAmount && betAmount % 1000 == 0 && betAmount < 10000 ? setBetAmount(betAmount + 1000) : setBetAmount(1000)}>1000</Button>
                         <Button disabled={isPending} slim className="min-w-min!" onClick={() => setBetAmount(state.balance)}>All in</Button>
                     </div>
                 </div>

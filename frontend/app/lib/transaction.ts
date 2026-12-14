@@ -1,6 +1,8 @@
+"use server"
 import { eq, sql } from "drizzle-orm";
 import { Transaction, transactionsTable, usersTable } from "../db/schema";
 import getDB from "./db";
+import { getSession } from "./session";
 
 export async function executeTransaction(transaction: Transaction) {
     const db = getDB()
@@ -18,4 +20,9 @@ export async function executeTransaction(transaction: Transaction) {
             balance: sql`${usersTable.balance} + ${transaction.amount}`
         }).where(eq(usersTable.userId, transaction.toUserId))
     }
+}
+export async function getBalance() {
+    const { userId } = await getSession()
+    const db = getDB()
+    return (await db.query.usersTable.findFirst({where: {userId}, columns: {balance: true}}))?.balance || null
 }
