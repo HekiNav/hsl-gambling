@@ -6,20 +6,12 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Card from "../components/card";
 import { faBusSimple, faUser, faUserTie } from "@fortawesome/free-solid-svg-icons";
 import { useEffect, useState } from "react";
-import { getBalance } from "../lib/transaction";
+import { useBalance } from "../hooks/balance";
 
 export default function UserMenu({ session }: { session: SessionData }) {
     const [userMenuOpen, setUserMenuOpen] = useState<boolean>(false)
 
-    const [balance, setBalance] = useState<number | null>(null)
-
-    useEffect(() => {
-        getBalance().then(setBalance)
-        let interval = setInterval(() => {
-            getBalance().then(setBalance)
-        }, 300_000)
-        return () => clearInterval(interval)
-    })
+    const { balance } = useBalance()
 
     return <>
         {!session.isLoggedIn && <Link href="/login/" className="ml-auto">
@@ -35,11 +27,17 @@ export default function UserMenu({ session }: { session: SessionData }) {
                 </button>
                 <div className="rounded-full bg-white px-1 md:px-2 md:py-0.5 gap-1 text-blue ml-1 flex items-center">
                     <FontAwesomeIcon size="lg" className="md:h-5! md:w-5! h-3! w-3!" icon={faBusSimple}></FontAwesomeIcon>
-                    <span className="md:text-lg text-sm">{balance || ""}</span>
+                    <span className="md:text-lg text-sm">{balance === null ? "" : balance.toString()}</span>
                 </div>
-                <Card hidden={!userMenuOpen} className="absolute w-max right-0 top-16/10">
+                <Card hidden={!userMenuOpen} className="absolute w-max left-8 top-16/10">
                     <Link href={"/logout/"}>
                         <span className="font-medium text-blue md:text-md">Log out</span>
+                    </Link>
+                    <Link href={"/user/me/"} className="mt-2">
+                        <span className="font-medium text-blue md:text-md">View profile</span>
+                    </Link>
+                    <Link href={"/user/me/transactions"} className="mt-2">
+                        <span className="font-medium text-blue md:text-md">Transactions</span>
                     </Link>
                 </Card>
             </div>

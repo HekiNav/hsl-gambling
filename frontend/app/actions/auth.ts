@@ -97,7 +97,6 @@ export async function login(state: LoginFormState, formData: FormData): Promise<
 
     const db = getDB()
 
-    console.log(email)
 
     const user = await db.query.usersTable.findFirst({
         where: {
@@ -105,7 +104,6 @@ export async function login(state: LoginFormState, formData: FormData): Promise<
         }
     })
 
-    console.log(user)
 
     if (!user) {
         formData.delete("password")
@@ -158,7 +156,6 @@ async function verify(password: string, hash: string): Promise<boolean> {
         const [salt, key] = hash.split(":")
         crypto.scrypt(password, salt, 64, (err, derivedKey) => {
             if (err) reject(err);
-            console.log(key, derivedKey)
             resolve(key == derivedKey.toString('hex'))
         });
     })

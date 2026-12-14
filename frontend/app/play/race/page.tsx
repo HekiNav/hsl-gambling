@@ -15,8 +15,9 @@ import { filter, score } from "@/app/lib/race"
 import { decode, encodingConfig } from "@/app/lib/encoding"
 import { dateStringtoEpoch, getRouteColor, invLerp, lerp } from "@/app/lib/util"
 import * as GEOJson from "geojson"
-import { GeoJSONSource, setWorkerUrl } from "maplibre-gl"
+import { GeoJSONSource, LngLatBounds, setWorkerUrl } from "maplibre-gl"
 import Link from "vinext/shims/link"
+import { useBalance } from "@/app/hooks/balance"
 setWorkerUrl("/maplibre-gl-worker.js")
 
 const fps = 60
@@ -28,6 +29,7 @@ export default function RaceGamePage() {
     if (!session.isLoggedIn) {
         redirect("/login/")
     }
+    const { updateBalance } = useBalance()
 
     const game = categories.find(c => c.id == "race")?.games.find(g => g.id == params.get("mode"))
 
@@ -40,7 +42,9 @@ export default function RaceGamePage() {
 
     useEffect(() => {
         if (state.step == "bet_placing") setRaceComplete(false)
+        if (state.step == "results") updateBalance()
         if (state.step != "bet_placed") return
+        updateBalance()
         setBet(null)
         const start = Math.min(...state.trips.map(t => dateStringtoEpoch(t.shape?.startTime!)))
         const end = Math.max(...state.trips.map(t => dateStringtoEpoch(t.shape?.endTime!)))
@@ -129,7 +133,7 @@ function TripCard({ trip, bet, setBet }: { trip: APITripWithRouteAndStop, bet: b
         <Button className={`w-full border-1 text-md! mt-8 transition-500 transition-all ${bet ? "bg-blue! text-white! border-transparent" : "border-30 bg-white! text-blue!"}`} onClick={setBet}>{bet ? "Selected" : "Select"}</Button>
     </Card>
 }
-const MemoedMap = memo(Map)
+
 function TripMapCard({ trip, mode, time, bet }: { trip: APITripWithRouteAndStop, mode: RaceType, time: number, bet: boolean }) {
     const shape = useMemo(() => decode(trip.shape?.data || "", encodingConfig), [trip])
     const filteredShape = shape.filter(s => s.time <= time / 1000)
@@ -141,7 +145,17 @@ function TripMapCard({ trip, mode, time, bet }: { trip: APITripWithRouteAndStop,
     const map = useRef<MapRef>(null)
     useEffect(() => {
         if (!currPoint || !currPoint.lat || !currPoint.lng) return
-        map.current?.panTo([currPoint.lng, currPoint.lat], { duration: 500, animate: true });
+        if (!nextPoint) {
+            setTimeout(() => {
+                const bounds = shape.reduce((p, c) => p.extend(c), new LngLatBounds(shape[0], shape[0]))
+                map.current?.fitBounds(bounds, {
+                    animate: true,
+                    duration: 2000,
+                    padding: 100,
+                })
+            }, 500)
+        }
+        map.current?.panTo([currPoint.lng, currPoint.lat], { duration: 200, animate: true });
         (map.current?.getSource("trip") as GeoJSONSource)?.setData(geojson)
     }, [time])
 
@@ -245,7 +259,7 @@ function TripMapCard({ trip, mode, time, bet }: { trip: APITripWithRouteAndStop,
     </Card>
 }
 function secondsToDelay(s: number) {
-    if (Math.abs(s) < 60) return <span className="text-green">On time</span>
-    if (s < 0) return <span className="text-cyan">{Math.round(s / 30) / 2} min</span>
-    if (s > 0) return <span className="text-yellow">{Math.round(s / 30) / 2} min</span>
+    if (s == 0) return <span className="text-green">On time</span>
+    if (s < 0) return <span className="text-cyan">{s} min</span>
+    if (s > 0) return <span className="text-yellow">{s} min</span>
 }

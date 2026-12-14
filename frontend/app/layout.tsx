@@ -8,6 +8,7 @@ import { gothamRounded, gothamXNarrow } from "./lib/font";
 
 import { config } from '@fortawesome/fontawesome-svg-core'
 import '@fortawesome/fontawesome-svg-core/styles.css'
+import { BalanceProvider } from "./hooks/balance";
 
 config.autoAddCss = false
 
@@ -24,10 +25,12 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
     <html lang="en" className={gothamXNarrow.className + gothamRounded.className}>
       <body className="bg-5 h-screen flex flex-col">
         <SessionProvider session={session}>
-          <NavBar></NavBar>
-          <div className="grow w-full">
-            {children}
-          </div>
+          <BalanceProvider>
+            <NavBar></NavBar>
+            <div className="grow w-full">
+              {children}
+            </div>
+          </BalanceProvider>
         </SessionProvider>
       </body>
     </html>

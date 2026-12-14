@@ -7,7 +7,11 @@ export type RaceModeScore = { type: "event", score: (e: APIEvent[]) => number, f
 
 const modeScoreFunctions: Record<RaceType, RaceModeScore> = {
     stop_count: { type: "event", score: (e) => e.filter(a => a.eventType == "ars").length, filter: (e) => [e.filter(a => a.eventType == "ars"), e.filter(a => a.eventType == "pas")] },
-    total_delay: { type: "shape", score: (s) => s[s.length - 1]?.delay, filter: (s, ns) => [[s[0], (s.length == ns.length ? s[s.length-1] : s[0])],[]] }
+    total_delay: { type: "shape", score: (s) => {
+        const d = Math.round(s[s.length - 1]?.delay / 60)
+        //if (Math.abs(d) < 3) return 0
+        return d
+    }, filter: (s, ns) => [[s[0], (s.length == ns.length ? s[s.length-1] : s[0])],[]] }
 }
 
 export function score(mode: RaceType, trip: APITrip, decodedShape: Decoded<typeof encodingConfig>[], beforeTime?: number) {

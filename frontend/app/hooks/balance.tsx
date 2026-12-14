@@ -1,0 +1,36 @@
+"use client";
+
+import { createContext, useContext, ReactNode, useEffect, useState } from "react";
+import { getBalance } from "../lib/transaction";
+export interface BalanceData { balance: number | null, updateBalance: () => {} }
+const BalanceContext = createContext<BalanceData | null>(null);
+
+interface BalanceProviderProps {
+  children: ReactNode;
+}
+
+export function BalanceProvider({ children }: BalanceProviderProps) {
+  const [balance, setBalance] = useState<number | null>(null)
+
+  useEffect(() => {
+    getBalance().then(setBalance)
+    let interval = setInterval(() => {
+      getBalance().then(setBalance)
+    }, 300_000)
+    return () => clearInterval(interval)
+  })
+
+  return (
+    <BalanceContext.Provider value={{ balance, updateBalance: () => getBalance().then(setBalance) }}>
+      {children}
+    </BalanceContext.Provider>
+  );
+}
+
+export function useBalance(): BalanceData {
+  const context = useContext(BalanceContext);
+  if (!context) {
+    throw new Error("useBalance must be used within a BalanceProvider");
+  }
+  return context;
+}

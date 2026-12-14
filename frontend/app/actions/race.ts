@@ -102,7 +102,6 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                 step: "start",
                 error: `Server error 500: Error while fetching data from Digitransit`
             }
-            console.log(userBalanceData)
             return {
                 step: "bet_placing",
                 gameId: new_game.gameId,
@@ -147,7 +146,6 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
             })
             const fullTrips = await Promise.all(state.trips.map(async t => {
                 const response = await getTripEventsAndShape(t.tripId)
-                console.log(response)
                 if (!response.success) return t
                 return { ...t, events: response.data.trip.events, shape: response.data.trip.shape }
             })) as [APITripWithRouteAndStop, APITripWithRouteAndStop]
@@ -166,7 +164,7 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
             const score_0 = score(state.mode, state.trips[0], decode(state.trips[0].shape?.data || "", encodingConfig))
             const score_1 = score(state.mode, state.trips[1], decode(state.trips[1].shape?.data || "", encodingConfig))
             const winningTrip = score_0 > score_1 ? 0 : 1
-            const winState = state.betTarget === winningTrip
+            const winState = state.betTarget === winningTrip || score_0 === score_1
             const payout = winState ? state.betAmount * 2 : 0
             await db
                 .update(raceGameTable)

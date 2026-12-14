@@ -9,7 +9,6 @@ export async function executeTransaction(transaction: Transaction) {
     await db
         .insert(transactionsTable)
         .values(transaction)
-    console.log(transaction)
     if (transaction.fromUserId) {
         await db.update(usersTable).set({
             balance: sql`${usersTable.balance} - ${transaction.amount}`
@@ -24,5 +23,6 @@ export async function executeTransaction(transaction: Transaction) {
 export async function getBalance() {
     const { userId } = await getSession()
     const db = getDB()
-    return (await db.query.usersTable.findFirst({where: {userId}, columns: {balance: true}}))?.balance || null
+    const data = (await db.query.usersTable.findFirst({where: {userId}, columns: {balance: true}}))?.balance
+    return data === undefined ? null : data
 }
