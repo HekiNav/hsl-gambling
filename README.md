@@ -1,6 +1,8 @@
 # HSL Gambling
 Bet virtual coins on real transit trips! Built with node.js as a server and vinext as a frontend, using Digitransit open data.
 
+![Screenshot of the project](img/screenshot_delay_race.png)
+
 ## Repo
 The repo contains both the backend node.js server and frontend vinext apps, in `/backend` and `/frontend` respectively. See the READMEs in those directories for more information.
 
