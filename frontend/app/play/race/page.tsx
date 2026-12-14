@@ -65,20 +65,22 @@ export default function RaceGamePage() {
             </section>
         </main>}
         {state.step == "bet_placing" && <main className="bg-white px-6 py-10 md:w-250 md:max-w-8/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
-            <section className="flex flex-col gap-8 px-12">
+            <section className="flex flex-col gap-8 md:px-12 px-4">
                 <h1 className="text-blue text-4xl font-round font-medium">Place your bets</h1>
                 <p className="font-round text-xl">{game?.winDesc}</p>
-                <div className="flex flex-row justify-between gap-4 items-center">
+                <div className="flex md:flex-row flex-col justify-between gap-4 items-center">
                     <TripCard trip={state.trips[0]} bet={bet == 0} setBet={() => setBet(0)}></TripCard>
                     <span className="font-round text-blue text-4xl font-medium">vs</span>
                     <TripCard trip={state.trips[1]} bet={bet == 1} setBet={() => setBet(1)}></TripCard>
                 </div>
-                <div className="flex flex-row justify-start gap-4 items-center">
+                <div className="flex md:flex-row flex-col justify-start gap-4 items-center">
                     <Input disabled={isPending} type="number" id="bet_amount" value={betAmount || ""} onChange={(e) => setBetAmount(e.target.value ? Number(e.target.value) : null)}></Input>
-                    <Button disabled={isPending} slim className="min-w-min!" onClick={() => setBetAmount(10)}>10</Button>
-                    <Button disabled={isPending} slim className="min-w-min!" onClick={() => setBetAmount(100)}>100</Button>
-                    <Button disabled={isPending} slim className="min-w-min!" onClick={() => setBetAmount(1000)}>1000</Button>
-                    <Button disabled={isPending} slim className="min-w-min!" onClick={() => setBetAmount(state.balance)}>All in</Button>
+                    <div className="w-full shrink flex flex-row gap-1 md:justify-start justify-center">
+                        <Button disabled={isPending} slim className="min-w-min!" onClick={() => setBetAmount(10)}>10</Button>
+                        <Button disabled={isPending} slim className="min-w-min!" onClick={() => setBetAmount(100)}>100</Button>
+                        <Button disabled={isPending} slim className="min-w-min!" onClick={() => setBetAmount(1000)}>1000</Button>
+                        <Button disabled={isPending} slim className="min-w-min!" onClick={() => setBetAmount(state.balance)}>All in</Button>
+                    </div>
                 </div>
                 <p className="text-error">{state?.error}</p>
                 <Button loading={isPending} className="min-w-min!" onClick={() => {
@@ -94,7 +96,7 @@ export default function RaceGamePage() {
                     <span className="font-medium text-2xl rounded-full text-white p-2 bg-blue px-4 w-25 text-center">{new Date(raceTime).getHours()}:{new Date(raceTime).getMinutes().toString().padStart(2, "0")}</span>
                 </div>
                 {state.error && <p className="text-error">{state?.error}</p>}
-                <div className="flex flex-row justify-between gap-4 items-center justify-between">
+                <div className="flex flex-col md:flex-row justify-between gap-4 items-center justify-between">
                     <TripMapCard trip={state.trips[0]} mode={game?.id as RaceType} time={raceTime} bet={state.betTarget == 0}></TripMapCard>
                     <span className="font-round text-blue text-4xl font-medium text-center">vs</span>
                     <TripMapCard trip={state.trips[1]} mode={game?.id as RaceType} time={raceTime} bet={state.betTarget == 1}></TripMapCard>
@@ -107,8 +109,8 @@ export default function RaceGamePage() {
                 <h1 className="text-blue text-4xl font-round font-medium">Results</h1>
                 <p className="font-round text-xl">{state.winState ? `You bet correctly and won ${state.payout} coins!` : "Your bet lost. Better luck next time"}</p>
                 <p className="text-error">{state?.error}</p>
-                <div>
-                    <Button className="w-fit! mr-4" loading={isPending} onClick={() => startTransition(() => action({ type: "start", mode: state.mode }))}>Play Again</Button>
+                <div className="flex flex-col gap-4 md:flex-row flex-wrap md:justify-start justify-center items-center w-full">
+                    <Button className="w-fit!" loading={isPending} onClick={() => startTransition(() => action({ type: "start", mode: state.mode }))}>Play Again</Button>
                     <Link href="/play/"><Button disabled={isPending} className="w-fit!">Change gamemode</Button></Link>
                 </div>
             </section>
@@ -117,7 +119,7 @@ export default function RaceGamePage() {
 }
 
 function TripCard({ trip, bet, setBet }: { trip: APITripWithRouteAndStop, bet: boolean, setBet: () => void }) {
-    return <Card header={`Route ${trip.route.shortName || trip.route.longName}`} className="w-4/10! h-max! grow">
+    return <Card header={`Route ${trip.route.shortName || trip.route.longName}`} className="md:w-4/10! h-max! grow">
         <p className="font-round">
             Departure time: <b className="font-medium">{trip.startTime.slice(0, 5)}</b> <br />
             Route: <b className="font-medium">{trip.stops[0].name}</b> to <b className="font-medium">{trip.stops[trip.stops.length - 1].name}</b>
@@ -177,7 +179,7 @@ function TripMapCard({ trip, mode, time, bet }: { trip: APITripWithRouteAndStop,
         ]
     }
 
-    return <Card header={`Route ${trip.route.shortName || trip.route.longName} ${bet ? "(Your bet)" : ""}`} className="grow h-full min-w-4/10!">
+    return <Card header={`Route ${trip.route.shortName || trip.route.longName} ${bet ? "(Your bet)" : ""} ${filteredShape.length == 0 ? `(Departs in ${Math.round((shape[0].time * 1000 - time) / 60_000)} min)` : ""}`} className="grow h-full w-full md:min-w-4/10!">
         <div className="w-auto -mx-4 -mt-4 mb-4">
             <Map
                 interactive={false}

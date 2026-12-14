@@ -71,7 +71,7 @@ export default function PlayPage() {
                 <section key={i} className="flex flex-col gap-4 px-12 mt-8">
                     <h1 className="text-blue text-3xl font-round font-medium">{c.name}</h1>
                     <p className="font-round text-lg">{c.desc}</p>
-                    <div className="w-full flex p-4 overflow-x-scroll gap-4 flex-row">
+                    <div className="w-full flex p-4 overflow-x-scroll gap-4 flex-col md:flex-row">
                         {...c.games.map((g, i) =>
                             <Card key={i} className="shadow-sm w-60" header={g.name}>
                                 <p className="font-round text-lg mb-4">{g.desc}</p>

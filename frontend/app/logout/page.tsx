@@ -9,7 +9,7 @@ export default function LoginPage() {
     if (!session) redirect("/login/")
     return <>
         <PageCard>
-            <h1 className="text-g font-medium text-3xl font-round mb-8">Log in</h1>
+            <h1 className="text-g font-medium text-3xl font-round mb-8">Log out</h1>
             <LogoutForm></LogoutForm>
         </PageCard>
     </>
