@@ -6,14 +6,27 @@ export const invLerp = (start: number, end: number, value: number) => (value - s
 
 export function getRouteColor(type: number) {
     switch (type) {
-        case 0:
+        case 102:
             return "#00985F"
-        case 109:
-            return "#8C4799"
         case 701:
+        case 704:
+        case 700:
+        case 715:
+        case 3:
             return "#007AC9"
         case 702:
             return "#FF6319"
+        case 714:
+            return "#007AC9"
+        case 900:
+            return "#007E79"
+        case 0:
+            return "#00985F"
+        case 1:
+            return "#FF6319"
+        case 4:
+        case 1008:
+            return "#00B9E4"
         default:
             console.log("Unknown route type", type)
             return "#666666"

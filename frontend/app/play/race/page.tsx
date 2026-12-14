@@ -15,8 +15,9 @@ import { filter, score } from "@/app/lib/race"
 import { decode, encodingConfig } from "@/app/lib/encoding"
 import { dateStringtoEpoch, getRouteColor, invLerp, lerp } from "@/app/lib/util"
 import * as GEOJson from "geojson"
-import { GeoJSONSource } from "maplibre-gl"
+import { GeoJSONSource, setWorkerUrl } from "maplibre-gl"
 import Link from "vinext/shims/link"
+setWorkerUrl("/maplibre-gl-worker.js")
 
 const fps = 60
 

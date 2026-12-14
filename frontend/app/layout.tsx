@@ -5,10 +5,10 @@ import NavBar from "./ui/navbar";
 import { SessionProvider } from "./hooks/session";
 import { getPlainSession } from "./lib/session";
 import { gothamRounded, gothamXNarrow } from "./lib/font";
-import { env } from "cloudflare:workers";
 
 import { config } from '@fortawesome/fontawesome-svg-core'
 import '@fortawesome/fontawesome-svg-core/styles.css'
+
 config.autoAddCss = false
 
 
