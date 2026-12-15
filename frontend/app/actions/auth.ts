@@ -6,6 +6,7 @@ import { usersTable } from "../db/schema"
 import * as crypto from "node:crypto"
 import { getSession } from "../lib/session"
 import { redirect } from "next/navigation"
+import { eq } from "drizzle-orm"
 
 export async function signup(state: SignupFormState, formData: FormData): Promise<SignupFormState> {
     const validatedFields = SignupFormSchema.safeParse({
@@ -190,7 +191,9 @@ export async function editUser(state: UserEditFormState, formData: FormData): Pr
             email: (session.email !== email && email) || undefined,
             username: (session.username !== username && username) || undefined,
             password: hashedPassword || undefined
-        }).returning()
+        })
+        .where(eq(usersTable.userId, session.userId!))
+        .returning()
 
     session.userId = new_user.userId;
     session.email = new_user.email;

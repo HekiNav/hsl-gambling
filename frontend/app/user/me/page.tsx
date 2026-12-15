@@ -1,26 +1,40 @@
-"use client"
+"use server"
 import Button from "@/app/components/button"
 import PageCard from "@/app/components/pageCard"
+import { PlainUser } from "@/app/db/schema"
 import { useSession } from "@/app/hooks/session"
+import getDB from "@/app/lib/db"
+import { getSession } from "@/app/lib/session"
+import { UserDeleteForm } from "@/app/ui/userdelete"
+import UserDetails from "@/app/ui/userdetails"
 import { UserEditForm } from "@/app/ui/useredit"
 import { redirect } from "vinext/shims/navigation"
 
-export default function LoginPage() {
-    const session = useSession()
-    if (!session.isLoggedIn) redirect("/")
-
-    return <>
+export default async function LoginPage() {
+    const session = await getSession()
+    if (!session.isLoggedIn) {
+        redirect("/")
+    }
+    const db = getDB()
+    const userData = await db.query.usersTable.findFirst({ where: { userId: session.userId } })
+    if (!userData) return <>
         <PageCard>
             <h1 className="text-g font-medium text-3xl font-round mb-8">{session.username} (you)</h1>
+            <p className="text-error">Failed to load</p>
+        </PageCard>
+    </>
+    const plainUserData = Object.fromEntries(Object.entries(userData).filter(([k]) => k != "email" && k != "password" && k != "role")) as PlainUser
+    return <>
+        <PageCard>
+            <h1 className="text-g font-medium text-3xl font-round mb-8">Your profile</h1>
+            <UserDetails data={plainUserData}></UserDetails>
+            <br />
+            <br />
+            <br />
             <h1 className="text-g font-medium text-2xl font-round mb-8">Edit user</h1>
-            <UserEditForm {...session}></UserEditForm>
+            <UserEditForm data={userData}></UserEditForm>
             <h1 className="text-g font-medium text-2xl font-round mb-8 mt-16">Delete user</h1>
-            <form action={() => {}}>
-                <p>This is permanent and non-reversible. All of your data will be deleted immideately.</p>
-                <div className="flex md:flex-row flex-col gap-4 mt-8">
-                    <Button className="bg-error" type="submit">Delete user</Button>
-                </div>
-            </form>
+            <UserDeleteForm></UserDeleteForm>
         </PageCard>
         <div className="mx-auto w-100 text-center font-round">
             <Button className="mt-4 bg-white text-blue! border-30 border-1">View transactions</Button>

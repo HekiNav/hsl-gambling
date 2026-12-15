@@ -1,3 +1,4 @@
+"use client"
 import { editUser } from "@/app/actions/auth"
 import Button from "../components/button"
 import { redirect } from "vinext/shims/navigation";
@@ -5,19 +6,20 @@ import { useActionState } from "react";
 import { UserEditFormState } from "../lib/defs";
 import Input from "../components/input";
 import { SessionData } from "../lib/session";
+import { User } from "../db/schema";
 
-export function UserEditForm({email, username}: SessionData) {
-  const [state, formAction, pending] = useActionState<UserEditFormState, FormData>(editUser, { message: ""})
+export function UserEditForm({ data }: { data: User }) {
+  const [state, formAction, pending] = useActionState<UserEditFormState, FormData>(editUser, { message: "" })
 
   return (
     <form action={formAction}>
       <p className="text-error">WARNING: All changes made in this menu are permanent. Do not change your email to an inaccessible address.</p>
       <div className="mt-4">
-        <Input label="Change email" id="email" placeholder={state?.payload?.get("email") as string | undefined || email} autoComplete="off" name="email" type="email" />
+        <Input label="Change email" id="email" placeholder={state?.payload?.get("email") as string | undefined || data.email} autoComplete="off" name="email" type="email" />
         <p className="text-error">{state?.errors?.email?.join(", ")}</p>
       </div>
       <div className="mt-4">
-        <Input label="Change username" id="username" placeholder={state?.payload?.get("username") as string | undefined || username} autoComplete="off" name="username" type="username" />
+        <Input label="Change username" id="username" placeholder={state?.payload?.get("username") as string | undefined || data.username} autoComplete="off" name="username" type="username" />
         <p className="text-error">{state?.errors?.username?.join(", ")}</p>
       </div>
       <div className="mt-4">

@@ -23,6 +23,6 @@ export async function executeTransaction(transaction: Transaction) {
 export async function getBalance() {
     const { userId } = await getSession()
     const db = getDB()
-    const data = (await db.query.usersTable.findFirst({where: {userId}, columns: {balance: true}}))?.balance
+    const data = (await db.query.usersTable.findFirst({ where: { userId }, columns: { balance: true } }))?.balance
     return data === undefined ? null : data
 }

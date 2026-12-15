@@ -5,7 +5,7 @@ import { raceGameTable, RaceType, usersTable } from "../db/schema"
 import { APITrip, DigitransitRoute, DigitransitStop, getRacePair, getTripDetails, getTripEventsAndShape } from "../lib/api"
 import getDB from "../lib/db"
 import { getSession } from "../lib/session"
-import { eq } from "drizzle-orm"
+import { eq, sql } from "drizzle-orm"
 import { executeTransaction } from "../lib/transaction"
 import { score } from "../lib/race"
 import { decode, encodingConfig } from "../lib/encoding"
@@ -138,6 +138,13 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                 .update(raceGameTable)
                 .set({ betTarget: parsedBet.data.target })
                 .where(eq(raceGameTable.gameId, state.gameId))
+            await db
+                .update(usersTable)
+                .set({
+                    amountBet: sql`${usersTable.amountBet} + ${parsedBet.data.amount}`,
+                    gamesPlayed: sql`${usersTable.gamesPlayed} + 1`,
+                })
+                .where(eq(usersTable.userId, session.userId))
             await executeTransaction({
                 amount: parsedBet.data.amount,
                 gameId: state.gameId,
@@ -172,6 +179,8 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                     state: "complete",
                     winState
                 })
+                .where(eq(raceGameTable.gameId, state.gameId))
+
             if (winState) {
                 await executeTransaction({
                     amount: state.betAmount * 2,
@@ -179,6 +188,21 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                     type: "payout",
                     toUserId: session.userId
                 })
+                await db
+                    .update(usersTable)
+                    .set({
+                        amountWon: sql`${usersTable.amountWon} + ${state.betAmount * 2}`,
+                        gamesWon: sql`${usersTable.gamesWon} + 1`,
+                    })
+                    .where(eq(usersTable.userId, session.userId))
+            } else {
+                await db
+                    .update(usersTable)
+                    .set({
+                        amountLost: sql`${usersTable.amountLost} + ${state.betAmount}`,
+                        gamesLost: sql`${usersTable.gamesLost} + 1`,
+                    })
+                    .where(eq(usersTable.userId, session.userId))
             }
             return {
                 ...state,
