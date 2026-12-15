@@ -90,7 +90,8 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                     userId: session.userId,
                     mode: parsedMode.data,
                     trip1: racePairData.data.first.trip.tripId,
-                    trip2: racePairData.data.second.trip.tripId
+                    trip2: racePairData.data.second.trip.tripId,
+                    startTime: new Date(Date.now())
                 }).returning({ gameId: raceGameTable.gameId })
             const userBalanceData = await db.query.usersTable.findFirst({ columns: { balance: true }, where: { userId: session.userId } })
             if (!new_game) return {
@@ -191,7 +192,7 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                 await db
                     .update(usersTable)
                     .set({
-                        amountWon: sql`${usersTable.amountWon} + ${state.betAmount * 2}`,
+                        amountWon: sql`${usersTable.amountWon} + ${state.betAmount}`,
                         gamesWon: sql`${usersTable.gamesWon} + 1`,
                     })
                     .where(eq(usersTable.userId, session.userId))

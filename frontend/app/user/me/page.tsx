@@ -26,12 +26,13 @@ export default async function LoginPage() {
     const plainUserData = Object.fromEntries(Object.entries(userData).filter(([k]) => k != "email" && k != "password" && k != "role")) as PlainUser
     return <>
         <PageCard>
-            <h1 className="text-g font-medium text-3xl font-round mb-8">Your profile</h1>
             <UserDetails data={plainUserData}></UserDetails>
             <br />
             <br />
             <br />
-            <h1 className="text-g font-medium text-2xl font-round mb-8">Edit user</h1>
+            <br />
+            <br />
+            <h1 className="text-g font-medium text-2xl font-round mb-8">Edit user data</h1>
             <UserEditForm data={userData}></UserEditForm>
             <h1 className="text-g font-medium text-2xl font-round mb-8 mt-16">Delete user</h1>
             <UserDeleteForm></UserDeleteForm>

@@ -45,6 +45,7 @@ export const raceGameTable = sqliteTable("race_game_table", {
   trip1: text().notNull(),
   trip2: text().notNull(), 
   state: text().$type<GameState>().notNull(),
+  startTime: int({mode: "timestamp_ms"}).notNull(),
   betTarget: int().$type<0 | 1>(),
   winState: int({mode: "boolean"}),
   mode: text().$type<RaceType>().notNull()

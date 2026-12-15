@@ -1,0 +1,1 @@
+ALTER TABLE `race_game_table` ADD `startTime` integer DEFAULT 1797352334975 NOT NULL;

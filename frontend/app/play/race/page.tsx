@@ -18,6 +18,8 @@ import * as GEOJson from "geojson"
 import { GeoJSONSource, LngLatBounds, setWorkerUrl } from "maplibre-gl"
 import Link from "vinext/shims/link"
 import { useBalance } from "@/app/hooks/balance"
+import { faBusSimple } from "@fortawesome/free-solid-svg-icons"
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 setWorkerUrl("/maplibre-gl-worker.js")
 
 const fps = 60
@@ -113,7 +115,7 @@ export default function RaceGamePage() {
         {state.step == "results" && <main className="bg-white px-6 py-10 md:w-250 md:max-w-8/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
             <section className="flex flex-col gap-8 px-12">
                 <h1 className="text-blue text-4xl font-round font-medium">Results</h1>
-                <p className="font-round text-xl">{state.winState ? `You bet correctly and won ${state.payout} coins!` : "Your bet lost. Better luck next time"}</p>
+                <p className="font-round text-xl">{state.winState ? <>You bet correctly and won <span className="text-blue">{state.payout}</span><FontAwesomeIcon className="text-blue" size="sm" icon={faBusSimple}></FontAwesomeIcon></> : "Your bet lost. Better luck next time"}</p>
                 <p className="text-error">{state?.error}</p>
                 <div className="flex flex-col gap-4 md:flex-row flex-wrap md:justify-start justify-center items-center w-full">
                     <Button className="w-fit!" loading={isPending} onClick={() => startTransition(() => action({ type: "start", mode: state.mode }))}>Play Again</Button>
