@@ -33,11 +33,25 @@ export const categories: GameCategory[] = [
                 winDesc: "The vehicle that stops more times wins"
             },
             {
+                name: "Traffic light priority",
+                desc: "Bet on which vehicle gets more traffic light priorities",
+                link: "/play/race/?mode=tlp_accepted",
+                id: "tlp_accepted",
+                winDesc: "The vehicle that gets more traffic light priorities wins"
+            },
+            {
                 name: "Delay",
                 desc: "Bet on which vehicle arrives to the terminus with more delay",
                 link: "/play/race/?mode=total_delay",
                 id: "total_delay",
                 winDesc: "The vehicle with the MOST delay wins"
+            },
+            {
+                name: "Waiting time",
+                desc: "Bet on which vehicle spends more time waiting (not moving)",
+                link: "/play/race/?mode=total_wait",
+                id: "total_wait",
+                winDesc: "The vehicle with the MOST waiting time wins"
             }
         ],
         id: "race"
@@ -71,14 +85,17 @@ export default function PlayPage() {
                 <section key={i} className="flex flex-col gap-4 px-12 mt-8">
                     <h1 className="text-blue text-3xl font-round font-medium">{c.name}</h1>
                     <p className="font-round text-lg">{c.desc}</p>
-                    <div className="w-full flex p-4 overflow-x-scroll gap-4 flex-col md:flex-row">
-                        {...c.games.map((g, i) =>
-                            <Card key={i} className="shadow-sm w-60" header={g.name}>
-                                <p className="font-round text-lg mb-4">{g.desc}</p>
-                                <Link className="mt-auto" href={g.link}><Button>Play</Button></Link>
-                            </Card>
-                        )}
+                    <div className="w-full overflow-x-scroll">
+                        <div className="w-max flex p-4 overflow-x-scroll gap-4 flex-col md:flex-row">
+                            {...c.games.map((g, i) =>
+                                <Card key={i} className="shadow-sm w-60" header={g.name}>
+                                    <p className="font-round text-lg mb-4">{g.desc}</p>
+                                    <Link className="mt-auto" href={g.link}><Button>Play</Button></Link>
+                                </Card>
+                            )}
+                        </div>
                     </div>
+
                 </section>
             )}
         </main>

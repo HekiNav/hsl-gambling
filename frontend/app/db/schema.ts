@@ -3,7 +3,7 @@ import { Role } from "../lib/defs";
 
 export type GameState = "complete" | "in_progress"
 export type TransactionType = "user_transfer" | "bet" | "payout" | "daily_bonus"
-export type RaceType = "stop_count" | "total_delay"
+export type RaceType = "stop_count" | "total_delay" | "total_wait" | "tlp_accepted"
 
 export const usersTable = sqliteTable("users_table", {
   userId: int().primaryKey({ autoIncrement: true }),

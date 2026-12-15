@@ -2,6 +2,7 @@
 
 import { createContext, useContext, ReactNode, useEffect, useState } from "react";
 import { getBalance } from "../lib/transaction";
+import { useSession } from "./session";
 export interface BalanceData { balance: number | null, updateBalance: () => {} }
 const BalanceContext = createContext<BalanceData | null>(null);
 
@@ -12,7 +13,10 @@ interface BalanceProviderProps {
 export function BalanceProvider({ children }: BalanceProviderProps) {
   const [balance, setBalance] = useState<number | null>(null)
 
+  const session = useSession()
+
   useEffect(() => {
+    if (!session.isLoggedIn) return () => {}
     getBalance().then(setBalance)
     let interval = setInterval(() => {
       getBalance().then(setBalance)

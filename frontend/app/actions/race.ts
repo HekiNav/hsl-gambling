@@ -73,7 +73,7 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
 
     switch (action.type) {
         case "start":
-            const parsedMode = await z.enum(["stop_count", "total_delay"], { error: "Unknown mode" }).safeParseAsync(action.mode)
+            const parsedMode = await z.enum(["stop_count", "total_delay", "tlp_accepted", "total_wait"], { error: "Unknown mode" }).safeParseAsync(action.mode)
             if (!parsedMode.success) return {
                 step: "start",
                 error: z.treeifyError(parsedMode.error).errors.join(", ")

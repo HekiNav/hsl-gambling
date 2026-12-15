@@ -1,5 +1,5 @@
 "use server"
-import { LoginFormSchema, LoginFormState, SignupFormSchema, SignupFormState } from "@/app/lib/defs"
+import { LoginFormSchema, LoginFormState, SignupFormSchema, SignupFormState, UserEditFormSchema, UserEditFormState } from "@/app/lib/defs"
 import * as z from 'zod'
 import getDB from "../lib/db"
 import { usersTable } from "../db/schema"
@@ -131,6 +131,76 @@ export async function login(state: LoginFormState, formData: FormData): Promise<
     session.isLoggedIn = true;
     await session.save();
     redirect("/login/");
+}
+
+
+export async function editUser(state: UserEditFormState, formData: FormData): Promise<UserEditFormState> {
+
+    const session = await getSession()
+    if (!session.isLoggedIn) return {
+        message: "Not logged in"
+    }
+
+    const validatedFields = UserEditFormSchema.safeParse({
+        email: formData.get('email') || null,
+        password: formData.get('password') || null,
+        username: formData.get('username') || null,
+    })
+
+    if (!validatedFields.success) {
+        return {
+            errors: Object.entries(z.treeifyError(validatedFields.error).properties || {}).reduce((p, [k, v]) => ({ ...p, [k]: v.errors }), {}),
+            payload: formData,
+        }
+    }
+
+    const { email, password, username } = validatedFields.data
+    if (email === session.email && username === session.username && !password) return { message: "Nothing to update" }
+
+    const db = getDB()
+    const existingUser = await db.query.usersTable.findFirst({
+        where: {
+            OR: [
+                email ? { email: email } : {},
+                username ? { username: username } : {}
+            ],
+            userId: { ne: session.userId }
+        }
+    })
+    if (existingUser?.email == email) {
+        return {
+            errors: {
+                email: ["Email is already in use"],
+            },
+            payload: formData,
+        }
+    } else if (existingUser?.username == username) {
+        return {
+            errors: {
+                username: ["Username is taken"],
+            },
+            payload: formData,
+        }
+    }
+
+    const hashedPassword = password && await hash(password)
+
+    const [new_user] = await db.update(usersTable)
+        .set({
+            email: (session.email !== email && email) || undefined,
+            username: (session.username !== username && username) || undefined,
+            password: hashedPassword || undefined
+        }).returning()
+
+    session.userId = new_user.userId;
+    session.email = new_user.email;
+    session.role = new_user.role;
+    session.username = new_user.username;
+    session.isLoggedIn = true;
+    await session.save();
+    return {
+        message: "Updated successfully"
+    }
 }
 
 

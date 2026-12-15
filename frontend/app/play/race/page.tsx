@@ -150,12 +150,13 @@ function TripMapCard({ trip, mode, time, bet }: { trip: APITripWithRouteAndStop,
                 const bounds = shape.reduce((p, c) => p.extend(c), new LngLatBounds(shape[0], shape[0]))
                 map.current?.fitBounds(bounds, {
                     animate: true,
+                    essential: true,
                     duration: 2000,
                     padding: 100,
                 })
             }, 500)
         }
-        map.current?.panTo([currPoint.lng, currPoint.lat], { duration: 200, animate: true });
+        map.current?.panTo([currPoint.lng, currPoint.lat], { duration: 200, animate: true, essential: true });
         (map.current?.getSource("trip") as GeoJSONSource)?.setData(geojson)
     }, [time])
 
@@ -249,10 +250,22 @@ function TripMapCard({ trip, mode, time, bet }: { trip: APITripWithRouteAndStop,
                     {score(mode, trip, shape, time)}
                 </div>
             </>}
+            {mode == "tlp_accepted" && <>
+                <h2 className="w-full text-center text-lg font-round">Traffic light priorities</h2>
+                <div className="w-full text-center text-2xl font-medium font-round text-blue">
+                    {score(mode, trip, shape, time)}
+                </div>
+            </>}
             {mode == "total_delay" && <>
                 <h2 className="w-full text-center text-lg font-round">Delay</h2>
                 <div className="w-full text-center text-2xl font-medium font-round text-blue">
                     {secondsToDelay(score(mode, trip, shape, time))}
+                </div>
+            </>}
+            {mode == "total_wait" && <>
+                <h2 className="w-full text-center text-lg font-round">Waiting time</h2>
+                <div className="w-full text-center text-2xl font-medium font-round text-blue">
+                    {secondsToTime(score(mode, trip, shape, time))}
                 </div>
             </>}
         </div>
@@ -262,4 +275,8 @@ function secondsToDelay(s: number) {
     if (s == 0) return <span className="text-green">On time</span>
     if (s < 0) return <span className="text-cyan">{s} min</span>
     if (s > 0) return <span className="text-yellow">{s} min</span>
+}
+
+function secondsToTime(s: number) {
+    return `${s > 60 ? `${Math.floor(s /60)} min` : ""} ${s % 60} s`
 }
