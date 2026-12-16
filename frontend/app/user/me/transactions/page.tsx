@@ -64,6 +64,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                                 {t.type == "user_transfer" && <span>
                                     Transfer to another user
                                 </span>}
+                                {t.type == "admin_grant" && <span>
+                                    Grant from admin
+                                </span>}
                                 <span className={`
                                     font-narrow text-lg font-[400]
                                     ${transactionAmount(t) < 0 ? "text-error" : "text-green"}

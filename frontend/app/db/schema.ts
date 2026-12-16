@@ -2,7 +2,7 @@ import { int, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { Role } from "../lib/defs";
 
 export type GameState = "complete" | "in_progress"
-export type TransactionType = "user_transfer" | "bet" | "payout" | "daily_bonus"
+export type TransactionType = "user_transfer" | "bet" | "payout" | "daily_bonus" | "admin_grant"
 export type RaceType = "stop_count" | "total_delay" | "total_wait" | "tlp_accepted"
 
 export const usersTable = sqliteTable("users_table", {
