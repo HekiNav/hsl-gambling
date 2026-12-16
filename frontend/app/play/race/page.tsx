@@ -39,29 +39,33 @@ export default function RaceGamePage() {
 
     const [bet, setBet] = useState<null | 0 | 1>()
     const [betAmount, setBetAmount] = useState<number | null>(100)
-    const [raceTime, setRaceTime] = useState<number>(Date.now())
+    const [raceTime, setRaceTime] = useState<number | null>(Date.now())
+    const [raceSpeed, setRaceSpeed] = useState<number>(1)
     const [raceComplete, setRaceComplete] = useState<boolean>(false)
 
     useEffect(() => {
         if (state.step == "bet_placing") setRaceComplete(false)
-        if (state.step == "results") updateBalance()
+        if (state.step == "results") {
+            updateBalance()
+            setRaceTime(null)
+        }
         if (state.step != "bet_placed") return
         updateBalance()
         setBet(null)
         const start = Math.min(...state.trips.map(t => dateStringtoEpoch(t.shape?.startTime!)))
         const end = Math.max(...state.trips.map(t => dateStringtoEpoch(t.shape?.endTime!)))
-        let i = 0
+        let i = raceTime ? (raceTime - start) / (60_000 / fps) : 0
+        if (!raceTime) setRaceTime(start)
         let timeout = setInterval(() => {
             setRaceTime((start + i * (60_000 / fps)))
-            i++
+            i += raceSpeed
             if (start + (i - 10) * (60_000 / fps) > end) {
                 clearInterval(timeout)
                 setRaceComplete(true)
             }
         }, 1000 / fps)
-        setRaceTime(start)
         return () => clearInterval(timeout)
-    }, [state])
+    }, [state, raceSpeed])
 
     return <main className="w-full h-full">
         {state.step == "start" && <main className="bg-white px-6 py-10 md:w-250 md:max-w-8/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
@@ -101,15 +105,16 @@ export default function RaceGamePage() {
             <section className="flex flex-col gap-8 px-12">
                 <div className="flex flex-row justify-between gap-4 items-center justify-between">
                     <h1 className="text-blue text-3xl font-round font-medium">{game?.winDesc}</h1>
-                    <span className="font-medium text-2xl rounded-full text-white p-2 bg-blue px-4 w-25 text-center">{new Date(raceTime).getHours()}:{new Date(raceTime).getMinutes().toString().padStart(2, "0")}</span>
+                    <span className="font-medium text-2xl rounded-full text-white p-2 bg-blue px-4 w-25 text-center">{new Date(raceTime || 0).getHours()}:{new Date(raceTime || 0).getMinutes().toString().padStart(2, "0")}</span>
                 </div>
                 {state.error && <p className="text-error">{state?.error}</p>}
                 <div className="flex flex-col md:flex-row justify-between gap-4 items-center justify-between">
-                    <TripMapCard trip={state.trips[0]} mode={game?.id as RaceType} time={raceTime} bet={state.betTarget == 0}></TripMapCard>
+                    <TripMapCard speed={raceSpeed} trip={state.trips[0]} mode={game?.id as RaceType} time={raceTime || 0} bet={state.betTarget == 0}></TripMapCard>
                     <span className="font-round text-blue text-4xl font-medium text-center">vs</span>
-                    <TripMapCard trip={state.trips[1]} mode={game?.id as RaceType} time={raceTime} bet={state.betTarget == 1}></TripMapCard>
+                    <TripMapCard speed={raceSpeed} trip={state.trips[1]} mode={game?.id as RaceType} time={raceTime || 0} bet={state.betTarget == 1}></TripMapCard>
                 </div>
-                <Button className="w-80 text-3xl! mx-auto" disabled={!raceComplete} loading={isPending} onClick={() => startTransition(() => action({ type: "payout" }))}>Next</Button>
+                <Button className="w-80 text-3xl! mx-auto" hidden={raceComplete} onMouseDown={() => setRaceSpeed(5)} onMouseUp={() => setRaceSpeed(1)} onMouseLeave={() => setRaceSpeed(1)}>Speed up</Button>
+                <Button className="w-80 text-3xl! mx-auto" hidden={!raceComplete} loading={isPending} onClick={() => startTransition(() => action({ type: "payout" }))}>Next</Button>
             </section>
         </main>}
         {state.step == "results" && <main className="bg-white px-6 py-10 md:w-250 md:max-w-8/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
@@ -136,7 +141,7 @@ function TripCard({ trip, bet, setBet }: { trip: APITripWithRouteAndStop, bet: b
     </Card>
 }
 
-function TripMapCard({ trip, mode, time, bet }: { trip: APITripWithRouteAndStop, mode: RaceType, time: number, bet: boolean }) {
+function TripMapCard({ trip, mode, time, bet, speed }: { trip: APITripWithRouteAndStop, mode: RaceType, time: number, bet: boolean, speed: number }) {
     const shape = useMemo(() => decode(trip.shape?.data || "", encodingConfig), [trip])
     const filteredShape = shape.filter(s => s.time <= time / 1000)
     const lastPoint = filteredShape[filteredShape.length - 1]
@@ -158,7 +163,7 @@ function TripMapCard({ trip, mode, time, bet }: { trip: APITripWithRouteAndStop,
                 })
             }, 500)
         }
-        map.current?.panTo([currPoint.lng, currPoint.lat], { duration: 200, animate: true, essential: true });
+        map.current?.panTo([currPoint.lng, currPoint.lat], { duration: 100 / speed, animate: true, essential: true });
         (map.current?.getSource("trip") as GeoJSONSource)?.setData(geojson)
     }, [time])
 
@@ -280,5 +285,5 @@ function secondsToDelay(s: number) {
 }
 
 function secondsToTime(s: number) {
-    return `${s > 60 ? `${Math.floor(s /60)} min` : ""} ${s % 60} s`
+    return `${s > 60 ? `${Math.floor(s / 60)} min` : ""} ${s % 60} s`
 }
