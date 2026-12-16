@@ -77,16 +77,16 @@ export default function PlayPage() {
     if (!session.isLoggedIn) redirect("/login/")
     return <>
         <main className="bg-white px-6 py-10 md:w-250 md:max-w-8/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
-            <section className="flex flex-col gap-8 px-12">
+            <section className="flex flex-col gap-8 px-4 md:px-12">
                 <h1 className="text-blue text-4xl font-round font-medium">Play</h1>
                 <p className="font-round text-xl">Choose a gamemode</p>
             </section>
             {...categories.map((c, i) =>
-                <section key={i} className="flex flex-col gap-4 px-12 mt-8">
+                <section key={i} className="flex flex-col gap-4 px-4 md:px-12 mt-8">
                     <h1 className="text-blue text-3xl font-round font-medium">{c.name}</h1>
                     <p className="font-round text-lg">{c.desc}</p>
                     <div className="w-full overflow-x-scroll">
-                        <div className="w-max flex p-4 overflow-x-scroll gap-4 flex-col md:flex-row">
+                        <div className="w-max flex p-4 md:overflow-x-scroll overflow-hidden gap-4 flex-col md:flex-row">
                             {...c.games.map((g, i) =>
                                 <Card key={i} className="shadow-sm w-60" header={g.name}>
                                     <p className="font-round text-lg mb-4">{g.desc}</p>

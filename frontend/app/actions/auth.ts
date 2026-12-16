@@ -156,7 +156,7 @@ export async function editUser(state: UserEditFormState, formData: FormData): Pr
     }
 
     const { email, password, username } = validatedFields.data
-    if (email === session.email && username === session.username && !password) return { message: "Nothing to update" }
+    if (!email && !username && !password) return { message: "Nothing to update" }
 
     const db = getDB()
     const existingUser = await db.query.usersTable.findFirst({
@@ -168,7 +168,7 @@ export async function editUser(state: UserEditFormState, formData: FormData): Pr
             userId: { ne: session.userId }
         }
     })
-    if (existingUser?.email == email) {
+    if (existingUser?.email == email && email) {
         return {
             errors: {
                 email: ["Email is already in use"],

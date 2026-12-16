@@ -11,7 +11,7 @@ export interface LeaderboardItem {
 export type LeaderboardTimePeriod = "today" | "week" | "all_time"
 export async function getLeaderboard(timePeriod: LeaderboardTimePeriod): Promise<LeaderboardItem[]> {
     const db = getDB()
-    return await (async () => {
+    return (await (async () => {
         if (timePeriod == "all_time") {
             return (await db.query.usersTable.findMany({
                 columns: {
@@ -51,6 +51,11 @@ export async function getLeaderboard(timePeriod: LeaderboardTimePeriod): Promise
                             userId: true
                         }
                     }
+                },
+                where: {
+                    startTime: {
+                        lte: new Date(Date.now() - (timePeriod == "today" ? 1 : 7) * 24 * 3600 * 1000)
+                    }
                 }
             })
             return games.reduce<Map<number, { games: NonNullable<(Omit<typeof games[number], "user">)>[], user: typeof games[number]["user"] }>>((p, { user, ...game }) => {
@@ -75,5 +80,5 @@ export async function getLeaderboard(timePeriod: LeaderboardTimePeriod): Promise
                 }
             }).toArray()
         }
-    })()
+    })()).sort((a,b) => b.profit - a.profit)
 }

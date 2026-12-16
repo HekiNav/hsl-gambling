@@ -44,7 +44,10 @@ export default function RaceGamePage() {
     const [raceComplete, setRaceComplete] = useState<boolean>(false)
 
     useEffect(() => {
-        if (state.step == "bet_placing") setRaceComplete(false)
+        if (state.step == "bet_placing") {
+            setRaceComplete(false)
+            setRaceTime(null)
+        }
         if (state.step == "results") {
             updateBalance()
             setRaceTime(null)
@@ -69,7 +72,7 @@ export default function RaceGamePage() {
 
     return <main className="w-full h-full">
         {state.step == "start" && <main className="bg-white px-6 py-10 md:w-250 md:max-w-8/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
-            <section className="flex flex-col gap-8 px-12">
+            <section className="flex flex-col gap-8 px-4 md:px-12">
                 <h1 className="text-blue text-4xl font-round font-medium">Race: {game?.name}</h1>
                 <p className="font-round text-xl">Start by pressing the button below</p>
                 <p className="text-error">{state?.error}</p>
@@ -77,7 +80,7 @@ export default function RaceGamePage() {
             </section>
         </main>}
         {state.step == "bet_placing" && <main className="bg-white px-6 py-10 md:w-250 md:max-w-8/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
-            <section className="flex flex-col gap-8 md:px-12 px-4">
+            <section className="flex flex-col gap-8 md:px-4 md:px-12 px-4">
                 <h1 className="text-blue text-4xl font-round font-medium">Place your bets</h1>
                 <p className="font-round text-xl">{game?.winDesc}</p>
                 <div className="flex md:flex-row flex-col justify-between gap-4 items-center">
@@ -102,7 +105,7 @@ export default function RaceGamePage() {
             </section>
         </main>}
         {state.step == "bet_placed" && <main className="bg-white px-6 py-10 md:w-400 md:max-w-10/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
-            <section className="flex flex-col gap-8 px-12">
+            <section className="flex flex-col gap-8 px-4 md:px-12">
                 <div className="flex flex-row justify-between gap-4 items-center justify-between">
                     <h1 className="text-blue text-3xl font-round font-medium">{game?.winDesc}</h1>
                     <span className="font-medium text-2xl rounded-full text-white p-2 bg-blue px-4 w-25 text-center">{new Date(raceTime || 0).getHours()}:{new Date(raceTime || 0).getMinutes().toString().padStart(2, "0")}</span>
@@ -113,12 +116,12 @@ export default function RaceGamePage() {
                     <span className="font-round text-blue text-4xl font-medium text-center">vs</span>
                     <TripMapCard speed={raceSpeed} trip={state.trips[1]} mode={game?.id as RaceType} time={raceTime || 0} bet={state.betTarget == 1}></TripMapCard>
                 </div>
-                <Button className="w-80 text-3xl! mx-auto" hidden={raceComplete} onMouseDown={() => setRaceSpeed(5)} onMouseUp={() => setRaceSpeed(1)} onMouseLeave={() => setRaceSpeed(1)}>Speed up</Button>
+                <Button className={`w-80 text-3xl! mx-auto ${raceSpeed != 1 ? "bg-lightblue!" : ""}`} hidden={raceComplete} onMouseDown={(e) => setRaceSpeed(e.shiftKey ? 10 : 3)} onMouseUp={() => setRaceSpeed(1)} onMouseLeave={() => setRaceSpeed(1)}>Speed up</Button>
                 <Button className="w-80 text-3xl! mx-auto" hidden={!raceComplete} loading={isPending} onClick={() => startTransition(() => action({ type: "payout" }))}>Next</Button>
             </section>
         </main>}
         {state.step == "results" && <main className="bg-white px-6 py-10 md:w-250 md:max-w-8/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
-            <section className="flex flex-col gap-8 px-12">
+            <section className="flex flex-col gap-8 px-4 md:px-12">
                 <h1 className="text-blue text-4xl font-round font-medium">Results</h1>
                 <p className="font-round text-xl">{state.winState ? <>You bet correctly and won <span className="text-blue">{state.payout}</span><FontAwesomeIcon className="text-blue" size="sm" icon={faBusSimple}></FontAwesomeIcon></> : "Your bet lost. Better luck next time"}</p>
                 <p className="text-error">{state?.error}</p>

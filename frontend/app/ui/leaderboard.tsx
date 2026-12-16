@@ -3,6 +3,8 @@ import Link from "vinext/shims/link"
 import Table from "../components/table"
 import { getLeaderboard, LeaderboardItem, LeaderboardTimePeriod } from "../actions/leaderboard"
 import { useEffect, useState } from "react"
+import { faBusSimple } from "@fortawesome/free-solid-svg-icons"
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
 
 const fallbackData: LeaderboardItem[] = []
 
@@ -11,18 +13,17 @@ export function Leaderboard({ timePeriod }: { timePeriod: LeaderboardTimePeriod 
     useEffect(() => {
         if (!data) getLeaderboard(timePeriod).then((e) => setData(e))
     })
-console.log(data)
      
-    return <Table header={{
-        user: { content: "User" },
+    return <Table index limit={10} sort header={{
+        user: { content: "User", sortable: false },
         profit: { content: "Profit" },
         gamesPlayed: { content: "Games played" },
         winRate: { content: "Win rate" }
     }}
         rows={(data || fallbackData).map(({ userId, username, gamesPlayed, profit, winRate }) => ({
-            user: {content: <Link href={`/user/${userId}/`}>{username}</Link>},
-            profit: {content: profit},
+            user: {content: <Link className="font-medium text-blue!" href={`/user/${userId}/`}>{username}</Link>, sortKey: username},
+            profit: {content: <><span className="text-blue">{profit}</span><FontAwesomeIcon className="text-blue" size="sm" icon={faBusSimple}></FontAwesomeIcon></>, sortKey: profit},
             gamesPlayed: {content: gamesPlayed},
-            winRate: {content: <>{Math.round(winRate*100)}%</>},
+            winRate: {content: <>{Math.round(winRate*100)}%</>, sortKey: winRate},
         }))} />
 }
