@@ -23,7 +23,7 @@ export function UserEditForm({ data }: { data: User }) {
         <p className="text-error">{state?.errors?.username?.join(", ")}</p>
       </div>
       <div className="mt-4">
-        <Input label="Password" id="password" defaultValue={state?.payload?.get("password") as string | undefined} autoComplete="off" name="password" type="password" />
+        <Input label="Change password" id="password" defaultValue={state?.payload?.get("password") as string | undefined} autoComplete="off" name="password" type="password" />
         {state?.errors?.password && <div className="text-error">
           The password has to:
           <ul className="list-disc ml-4">

@@ -12,7 +12,7 @@ export default function Home() {
           <p className="font-round">Bet virtual currency on public transport odds</p>
           <Link href="/play/"><Button className="w-40">Play</Button></Link>
       </section>
-      <section className="flex flex-col gap-8 px-4 md:px-12 mt-16">
+      <section className="flex flex-col gap-8 px-4 md:px-12 mt-16 w-full overflow-x-scroll text-nowrap">
           <h1 className="text-blue text-xl font-round font-medium">Leaderboard</h1>
           <Leaderboard timePeriod="all_time"></Leaderboard>
       </section>

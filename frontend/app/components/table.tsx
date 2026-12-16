@@ -31,7 +31,7 @@ export default function Table<T extends string>({ header, rows, sort = false, li
                 else return Number(sortKey(b, sorted)) - Number(sortKey(a, sorted))
             }).slice(0, limit || rows.length).map((r, i) => <tr key={i}>
                 {index && <td className="text-blue font-narrow">
-                    {i}
+                    {i+1}
                 </td>}
                 {(Object.entries(r) as [T, BodyCell][]).map(([id, { content }], j) => <td key={j} data-id={id}>
                     {content === null ? "-" : content}

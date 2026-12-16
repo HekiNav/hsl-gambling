@@ -25,10 +25,8 @@ export default async function NavBar() {
     return <nav className="bg-blue w-full p-4 flex flex-row md:gap-4 gap-2 h-16 items-center">
         {...navItems.map((n, i) =>
             <>
-                <Link href={n.path}>
-                    <div className={`font-round font-medium md:text-xl text-md text-white`}>
-                        {n.content}
-                    </div>
+                <Link href={n.path} className={`font-round font-medium md:text-xl text-md text-white! shrink text-nowrap w-min`}>
+                    {n.content}
                 </Link>
                 {i != navItems.length - 1 && <div className="w-0 h-full rounded bg-white">
 
@@ -36,6 +34,6 @@ export default async function NavBar() {
             </>
         )}
         <UserMenu session={session}></UserMenu>
-        
+
     </nav>
 }

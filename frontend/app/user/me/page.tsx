@@ -37,7 +37,7 @@ export default async function LoginPage() {
             <h1 className="text-g font-medium text-2xl font-round mb-8 mt-16">Delete user</h1>
             <UserDeleteForm></UserDeleteForm>
         </PageCard>
-        <div className="mx-auto w-100 text-center font-round">
+        <div className="mx-auto w-100 text-center font-round mb-16">
             <Button className="mt-4 bg-white text-blue! border-30 border-1">View transactions</Button>
         </div>
     </>
