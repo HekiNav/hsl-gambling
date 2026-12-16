@@ -35,6 +35,7 @@ export const transactionsTable = sqliteTable("transactions_table", {
   toUserId: int().references(() => usersTable.userId, {onDelete: "cascade"}),
   gameId: text().references(() => raceGameTable.gameId, {onDelete: "cascade"}),
   dailyBonusId: text().references(() => dailyBonusTable.dailyBonusId, {onDelete: "cascade"}),
+  timestamp: int({mode: "timestamp_ms"}).notNull(),
   amount: int().notNull(),
   type: text().$type<TransactionType>().notNull()
 });

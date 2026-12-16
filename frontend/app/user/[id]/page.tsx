@@ -10,7 +10,7 @@ import UserDetails from "@/app/ui/userdetails"
 import { UserEditForm } from "@/app/ui/useredit"
 import { redirect } from "vinext/shims/navigation"
 
-export default async function LoginPage({
+export default async function UserPage({
     params,
 }: {
     params: Promise<{ id: string }>

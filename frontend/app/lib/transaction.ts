@@ -4,11 +4,11 @@ import { Transaction, transactionsTable, usersTable } from "../db/schema";
 import getDB from "./db";
 import { getSession } from "./session";
 
-export async function executeTransaction(transaction: Transaction) {
+export async function executeTransaction(transaction: Omit<Transaction, "timestamp">) {
     const db = getDB()
     await db
         .insert(transactionsTable)
-        .values(transaction)
+        .values({ ...transaction, timestamp: new Date(Date.now()) })
     if (transaction.fromUserId) {
         await db.update(usersTable).set({
             balance: sql`${usersTable.balance} - ${transaction.amount}`

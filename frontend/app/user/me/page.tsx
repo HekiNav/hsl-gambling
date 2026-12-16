@@ -8,9 +8,10 @@ import { getSession } from "@/app/lib/session"
 import { UserDeleteForm } from "@/app/ui/userdelete"
 import UserDetails from "@/app/ui/userdetails"
 import { UserEditForm } from "@/app/ui/useredit"
+import Link from "vinext/shims/link"
 import { redirect } from "vinext/shims/navigation"
 
-export default async function LoginPage() {
+export default async function ProfilePage() {
     const session = await getSession()
     if (!session.isLoggedIn) {
         redirect("/")
@@ -38,7 +39,7 @@ export default async function LoginPage() {
             <UserDeleteForm></UserDeleteForm>
         </PageCard>
         <div className="mx-auto w-100 text-center font-round mb-16">
-            <Button className="mt-4 bg-white text-blue! border-30 border-1">View transactions</Button>
+            <Link href={"/user/me/transactions/"}><Button className="mt-4 bg-white text-blue! border-30 border-1">View transactions</Button></Link>
         </div>
     </>
 }
