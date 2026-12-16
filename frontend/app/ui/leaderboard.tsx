@@ -1,80 +1,28 @@
-"use server"
 
-import getDB from "../lib/db"
+import Link from "vinext/shims/link"
+import Table from "../components/table"
+import { getLeaderboard, LeaderboardItem, LeaderboardTimePeriod } from "../actions/leaderboard"
+import { useEffect, useState } from "react"
 
-export interface LeaderboardItem {
-    userId: number,
-    username: string,
-    winRate: number,
-    gamesPlayed: number,
-    profit: number
-}
-export default async function Leaderboard({ timePeriod }: { timePeriod: "today" | "week" | "all_time" }) {
-    const db = getDB()
-    const data: LeaderboardItem[] = await (async () => {
-        if (timePeriod == "all_time") {
-            return (await db.query.usersTable.findMany({
-                columns: {
-                    gamesPlayed: true,
-                    balance: true,
-                    userId: true,
-                    username: true,
-                    gamesWon: true
-                }
-            })).map<LeaderboardItem>(u => ({
-                profit: u.balance,
-                gamesPlayed: u.gamesPlayed,
-                userId: u.userId,
-                username: u.username,
-                winRate: (u.gamesWon / u.gamesPlayed || 1)
-            }))
-        } else {
-            const games = await db.query.raceGameTable.findMany({
-                columns: {
-                    userId: true,
-                    winState: true
-                },
-                with: {
-                    betTransaction: {
-                        columns: {
-                            amount: true,
-                        }
-                    },
-                    payoutTransaction: {
-                        columns: {
-                            amount: true,
-                        }
-                    },
-                    user: {
-                        columns: {
-                            username: true,
-                            userId: true
-                        }
-                    }
-                }
-            })
-            return games.reduce<Map<number, { games: NonNullable<(Omit<typeof games[number], "user">)>[], user: typeof games[number]["user"] }>>((p, { user, ...game }) => {
-                if (!p.has(game.userId)) p.set(game.userId, { user: user, games: [] })
-                p.get(game.userId)?.games.push()
-                return p
-            }, new Map()).values().map<LeaderboardItem>(({ games, user }) => {
-                let profit = 0
-                let won = 0
-                let played = games.length
-                games.forEach(g => {
-                    profit -= g.betTransaction?.amount || 0
-                    profit += g.betTransaction?.amount || 0
-                    if (g.winState) won++
-                })
-                return {
-                    gamesPlayed: games.length,
-                    profit,
-                    winRate: (won / played || 1),
-                    userId: games[0].userId,
-                    username: user?.username || ""
-                }
-            }).toArray()
-        }
-    })()
-    return 
+const fallbackData: LeaderboardItem[] = []
+
+export function Leaderboard({ timePeriod }: { timePeriod: LeaderboardTimePeriod }) {
+    const [data, setData] = useState<LeaderboardItem[] | null>(null)
+    useEffect(() => {
+        if (!data) getLeaderboard(timePeriod).then((e) => setData(e))
+    })
+console.log(data)
+     
+    return <Table header={{
+        user: { content: "User" },
+        profit: { content: "Profit" },
+        gamesPlayed: { content: "Games played" },
+        winRate: { content: "Win rate" }
+    }}
+        rows={(data || fallbackData).map(({ userId, username, gamesPlayed, profit, winRate }) => ({
+            user: {content: <Link href={`/user/${userId}/`}>{username}</Link>},
+            profit: {content: profit},
+            gamesPlayed: {content: gamesPlayed},
+            winRate: {content: <>{Math.round(winRate*100)}%</>},
+        }))} />
 }
