@@ -23,6 +23,9 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                 { fromUserId: session.userId }
             ]
         },
+        orderBy: {
+            timestamp: "desc"
+        },
         limit: 50,
         offset: 50 * Number(page) || 0
     })
