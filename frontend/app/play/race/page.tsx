@@ -76,7 +76,9 @@ export default function RaceGamePage() {
                 <h1 className="text-blue text-4xl font-round font-medium">Race: {game?.name}</h1>
                 <p className="font-round text-xl">Start by pressing the button below</p>
                 <p className="text-error">{state?.error}</p>
-                <Button className="w-80 text-3xl!" loading={isPending} onClick={() => startTransition(() => action({ type: "start", mode: params.get("mode")! }))}>Start</Button>
+                {[2, 3, 4, 5].map((n, i) =>
+                    <Button key={i} className="w-80 text-3xl!" loading={isPending} onClick={() => startTransition(() => action({ type: "start", mode: params.get("mode")!, tripCount: n }))}>Start with {n} trips</Button>
+                )}
             </section>
         </main>}
         {state.step == "bet_placing" && <main className="bg-white px-6 py-10 md:w-250 md:max-w-8/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
@@ -134,7 +136,7 @@ export default function RaceGamePage() {
                 </p>
                 <p className="text-error">{state?.error}</p>
                 <div className="flex flex-col gap-4 md:flex-row flex-wrap md:justify-start justify-center items-center w-full">
-                    <Button className="w-fit!" loading={isPending} onClick={() => startTransition(() => action({ type: "start", mode: state.mode }))}>Play Again</Button>
+                    <Button className="w-fit!" loading={isPending} onClick={() => startTransition(() => action({ type: "start", mode: state.mode, tripCount: state.tripCount }))}>Play Again</Button>
                     <Link href="/play/"><Button disabled={isPending} className="w-fit!">Change gamemode</Button></Link>
                 </div>
             </section>

@@ -22,7 +22,8 @@ export interface RaceGameBetPlacingState extends RaceGameState<"bet_placing"> {
     trips: APITripWithRouteAndStop[],
     gameId: string,
     balance: number,
-    mode: RaceType
+    mode: RaceType,
+    tripCount: number
 }
 
 export interface RaceGameBetPlacedState extends RaceGameState<"bet_placed"> {
@@ -30,7 +31,8 @@ export interface RaceGameBetPlacedState extends RaceGameState<"bet_placed"> {
     gameId: string,
     betTarget: number,
     betAmount: number,
-    mode: RaceType
+    mode: RaceType,
+    tripCount: number
 }
 
 export interface RaceGameResultsState extends RaceGameState<"results"> {
@@ -38,7 +40,8 @@ export interface RaceGameResultsState extends RaceGameState<"results"> {
     gameId: string,
     winState: 0 | 1 | 2,
     payout: number,
-    mode: RaceType
+    mode: RaceType,
+    tripCount: number
 }
 
 export type AnyRaceGameState = RaceGameBetPlacingState | RaceGameStartState | RaceGameBetPlacedState | RaceGameResultsState
@@ -48,7 +51,8 @@ export interface RaceGameAction<T extends string> {
 }
 
 export interface RaceGameStartAction extends RaceGameAction<"start"> {
-    mode: string
+    mode: string,
+    tripCount: number
 }
 
 export interface RaceGameBetAction extends RaceGameAction<"bet"> {
@@ -74,11 +78,12 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
     switch (action.type) {
         case "start":
             const parsedMode = await z.enum(["stop_count", "total_delay", "tlp_accepted", "total_wait"], { error: "Unknown mode" }).safeParseAsync(action.mode)
-            if (!parsedMode.success) return {
+            const parsedTripCount = await z.number({ error: "Invalid trip count" }).min(2).max(5).safeParseAsync(action.tripCount)
+            if (!parsedMode.success || !parsedTripCount.success) return {
                 step: "start",
-                error: z.treeifyError(parsedMode.error).errors.join(", ")
+                error: parsedMode.error ? z.treeifyError(parsedMode.error).errors.join(", ") : z.treeifyError(parsedTripCount.error!).errors.join(", ")
             }
-            const racePairData = await getRacePair()
+            const racePairData = await getRacePair({tripCount: parsedTripCount.data})
             if (!racePairData.success) return {
                 step: "start",
                 error: `Server error ${racePairData.error.status}: ${racePairData.error.message}`
@@ -111,7 +116,8 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                     route: t?.data?.fuzzyTrip?.route || (t?.data?.route!),
                     stops: t?.data?.fuzzyTrip?.stops || (t?.data?.route?.stops!)
                 })),
-                mode: parsedMode.data
+                mode: parsedMode.data,
+                tripCount: parsedTripCount.data
             }
         case "bet":
             if (state.step != "bet_placing") return {
@@ -158,7 +164,8 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                 betTarget: parsedBet.data.target,
                 gameId: state.gameId,
                 trips: fullTrips,
-                mode: state.mode
+                mode: state.mode,
+                tripCount: state.tripCount
             }
         case "payout":
             if (state.step != "bet_placed") return {

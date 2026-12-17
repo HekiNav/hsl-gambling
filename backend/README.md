@@ -1,5 +1,7 @@
 # Hsl Gambling Backend
 
+API Docs are in [API.md](./API.md)
+
 ## Usage
 
 ### Dev

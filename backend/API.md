@@ -1,4 +1,5 @@
 # API Docs
+[Back to README.md](./README.md)
 
 ## Data format
 1. Data should always be JSON
@@ -110,8 +111,7 @@
 {
   "data": {
     "trip": {
-        ...
-        See last example
+        ... //See last example
     }
   }
 }
@@ -132,8 +132,7 @@
 {
   "data": {
     "trips": [
-        ...
-        See /trips return type
+        ... //See /trips return type
     ]
   }
 }
@@ -156,14 +155,13 @@
 ```json
 {
   "data": {
-    "first": {
-        ...
-        See /trips return type
-    },
-    "second": {
-        ...
-        See /trips return type
-    }
+    "trips": [
+        {
+          "trip": ..., //See /trips return type,
+          "shape": ..., //See /trips return type (trip.shape),
+          "duration": <number>,,
+        }
+    ]
   }
 }
 ```
