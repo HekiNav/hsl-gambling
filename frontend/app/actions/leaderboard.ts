@@ -29,6 +29,10 @@ export async function getLeaderboard(timePeriod: LeaderboardTimePeriod): Promise
                 winRate: (u.gamesWon / (u.gamesPlayed || 1))
             }))
         } else {
+            // THIS QUERY IS BROKEN!!!
+            // ---------------------------------------
+            // Somehow this query reads over 100k rows
+            // which hits the D1 limit very quickly
             const games = await db.query.raceGameTable.findMany({
                 columns: {
                     userId: true,

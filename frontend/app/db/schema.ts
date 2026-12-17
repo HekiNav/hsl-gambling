@@ -43,12 +43,11 @@ export const transactionsTable = sqliteTable("transactions_table", {
 export const raceGameTable = sqliteTable("race_game_table", {
   gameId: text().primaryKey().$defaultFn(() => (Math.random() * 0xFFFFFFFFFFFFF).toString(36).slice(0, 8)),
   userId: int().notNull().references(() => usersTable.userId, {onDelete: "cascade"}),
-  trip1: text().notNull(),
-  trip2: text().notNull(), 
+  trips: text().notNull(),
   state: text().$type<GameState>().notNull(),
   startTime: int({mode: "timestamp_ms"}).notNull(),
-  betTarget: int().$type<0 | 1>(),
-  winState: int({mode: "boolean"}),
+  betTarget: int(),
+  winState: int().$type<0 | 1 | 2>(),
   mode: text().$type<RaceType>().notNull()
 })
 

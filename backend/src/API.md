@@ -97,7 +97,7 @@
 }
 ```
 
-### 2. /trips/\<trip_id\>
+### 3. /trips/\<trip_id\>
 **?withShape**
 **&withEvents**
 
@@ -117,7 +117,7 @@
 }
 ```
 
-### 2. /trips/\<date\>/\<filter\>
+### 4. /trips/\<date\>/\<filter\>
 **?withShape**
 **&withEvents**
 
@@ -135,6 +135,35 @@
         ...
         See /trips return type
     ]
+  }
+}
+```
+
+### 5. /racetrip/
+**?count=\<number\>**
+**&maxLengthDiff=\<number\>**
+**&maxSeparation=\<number\>**
+**&transportModes=\<transportMode[]\>**
+
+*Get a pair (or more) of similar trips to race*
+#### Params
+- **count**: How many trips to return. Min 2, Max 5.
+- **maxLengthDiff**: Time in minutes of the maximum possible trip time offset, default 15 minutes
+- **maxSeparation**: Time in minutes of the maximum possible trip length difference, default 120 minutes
+- **transportModes**: Comma separated array of allowed transport modes
+
+#### Data return type
+```json
+{
+  "data": {
+    "first": {
+        ...
+        See /trips return type
+    },
+    "second": {
+        ...
+        See /trips return type
+    }
   }
 }
 ```

@@ -37,7 +37,7 @@ export default function RaceGamePage() {
 
     const [state, action, isPending] = useActionState<AnyRaceGameState, AnyRaceGameAction>(race, { step: "start" })
 
-    const [bet, setBet] = useState<null | 0 | 1>()
+    const [bet, setBet] = useState<null | number>(null)
     const [betAmount, setBetAmount] = useState<number | null>(100)
     const [raceTime, setRaceTime] = useState<number | null>(Date.now())
     const [raceSpeed, setRaceSpeed] = useState<number>(1)
@@ -84,9 +84,11 @@ export default function RaceGamePage() {
                 <h1 className="text-blue text-4xl font-round font-medium">Place your bets</h1>
                 <p className="font-round text-xl">{game?.winDesc}</p>
                 <div className="flex md:flex-row flex-col justify-between gap-4 items-center">
-                    <TripCard trip={state.trips[0]} bet={bet == 0} setBet={() => setBet(0)}></TripCard>
-                    <span className="font-round text-blue text-4xl font-medium">vs</span>
-                    <TripCard trip={state.trips[1]} bet={bet == 1} setBet={() => setBet(1)}></TripCard>
+                    {...state.trips.flatMap((t, i) => <>
+                        {i != 0 && <span className="font-round text-blue text-4xl font-medium text-center">vs</span>}
+                        <TripCard trip={t} bet={bet == i} setBet={() => setBet(i)}></TripCard>
+                    </>
+                    )}
                 </div>
                 <div className="flex md:flex-row flex-col justify-start gap-4 items-center">
                     <Input disabled={isPending} type="number" id="bet_amount" value={betAmount || ""} onChange={(e) => setBetAmount(e.target.value ? Number(e.target.value) : null)}></Input>
@@ -112,9 +114,11 @@ export default function RaceGamePage() {
                 </div>
                 {state.error && <p className="text-error">{state?.error}</p>}
                 <div className="flex flex-col md:flex-row justify-between gap-4 items-center justify-between">
-                    <TripMapCard speed={raceSpeed} trip={state.trips[0]} mode={game?.id as RaceType} time={raceTime || 0} bet={state.betTarget == 0}></TripMapCard>
-                    <span className="font-round text-blue text-4xl font-medium text-center">vs</span>
-                    <TripMapCard speed={raceSpeed} trip={state.trips[1]} mode={game?.id as RaceType} time={raceTime || 0} bet={state.betTarget == 1}></TripMapCard>
+                    {...state.trips.flatMap((t, i) => <>
+                        {i != 0 && <span className="font-round text-blue text-4xl font-medium text-center">vs</span>}
+                        <TripMapCard key={i} speed={raceSpeed} trip={t} mode={game?.id as RaceType} time={raceTime || 0} bet={state.betTarget == i}></TripMapCard>
+                    </>
+                    )}
                 </div>
                 <Button className={`w-80 text-3xl! mx-auto select-none ${raceSpeed != 1 ? "bg-lightblue!" : ""}`} hidden={raceComplete} onTouchStart={() => setRaceSpeed(3)} onTouchEnd={() => setRaceSpeed(1)} onMouseDown={(e) => setRaceSpeed(e.shiftKey ? 10 : 3)} onMouseUp={() => setRaceSpeed(1)} onMouseLeave={() => setRaceSpeed(1)}>Speed up</Button>
                 <Button className="w-80 text-3xl! mx-auto" hidden={!raceComplete} loading={isPending} onClick={() => startTransition(() => action({ type: "payout" }))}>Next</Button>
@@ -123,7 +127,11 @@ export default function RaceGamePage() {
         {state.step == "results" && <main className="bg-white px-6 py-10 md:w-250 md:max-w-8/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
             <section className="flex flex-col gap-8 px-4 md:px-12 md:pb-0 pb-16">
                 <h1 className="text-blue text-4xl font-round font-medium">Results</h1>
-                <p className="font-round text-xl">{state.winState ? <>You bet correctly and won <span className="text-blue">{state.payout}</span><FontAwesomeIcon className="text-blue" size="sm" icon={faBusSimple}></FontAwesomeIcon></> : "Your bet lost. Better luck next time"}</p>
+                <p className="font-round text-xl">
+                    {state.winState === 2 && <>You bet correctly and won <span className="text-blue">{state.payout}</span><FontAwesomeIcon className="text-blue" size="sm" icon={faBusSimple}></FontAwesomeIcon></>}
+                    {state.winState === 1 && <>The trips tied so you got your bet of <span className="text-blue">{state.payout}</span><FontAwesomeIcon className="text-blue" size="sm" icon={faBusSimple}></FontAwesomeIcon> back</>}
+                    {state.winState === 0 && "Your bet lost. Better luck next time"}
+                </p>
                 <p className="text-error">{state?.error}</p>
                 <div className="flex flex-col gap-4 md:flex-row flex-wrap md:justify-start justify-center items-center w-full">
                     <Button className="w-fit!" loading={isPending} onClick={() => startTransition(() => action({ type: "start", mode: state.mode }))}>Play Again</Button>

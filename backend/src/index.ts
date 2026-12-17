@@ -131,9 +131,18 @@ app.get("/trips/:oday/:ref", async (req, res) => {
 
 app.get("/racepair", async (req, res) => {
 
-    const maxLengthDiff = Number(req.query.maxLengthDiff || "10")
-    const maxSeparation = Number(req.query.maxSeparation || "300")
+    const count = Number(req.query.count || "2")
+    const maxLengthDiff = Number(req.query.maxLengthDiff || "15")
+    const maxSeparation = Number(req.query.maxSeparation || "120")
     const transportModes = req.query.transportModes?.toString().split(",")
+
+    if (typeof count != "number" || Number.isNaN(count) || count < 2 || count > 5) return res.status(400).json({
+        error: {
+            status: 400,
+            message: `Invalid count. Expected number between 2 and 5`
+        },
+        success: false
+    })
 
     if (typeof maxSeparation != "number" || Number.isNaN(maxSeparation)) return res.status(400).json({
         error: {
@@ -184,7 +193,7 @@ app.get("/racepair", async (req, res) => {
                 .limit(1)
             if (!first) break
             const firstEnd = first.shape.endTime.getTime()
-            const [second] = await db
+            const rest = await db
                 .select({
                     trip: trips2,
                     shape: shapes2,
@@ -194,16 +203,18 @@ app.get("/racepair", async (req, res) => {
                 .innerJoin(trips2, eq(trips2.tripId, shapes2.tripId))
                 .where(and(
                     eq(trips2.transportMode, first.trip.transportMode),
-                    between(shapes2.endTime, new Date(firstEnd - maxLengthDiff * MINUTE), new Date(firstEnd + maxLengthDiff * MINUTE)),
+                    between(shapes2.endTime, new Date(firstEnd - maxSeparation * MINUTE), new Date(firstEnd + maxSeparation * MINUTE)),
                     ne(trips2.tripId, first.trip.tripId),
-                    sql`${duration(shapes2)} between ${first.duration - maxSeparation * 60} and ${first.duration + maxSeparation * 60}`
+                    sql`${duration(shapes2)} between ${first.duration - maxLengthDiff * 60} and ${first.duration + maxLengthDiff * 60}`
                 ))
                 .orderBy(sql`random()`)
-                .limit(1)
-            if (second) return res.json({
+                .limit(count - 1)
+            if (rest.length) return res.json({
                 data: {
-                    first,
-                    second
+                    trips: [
+                        first,
+                        ...rest
+                    ]
                 },
                 success: true
             })

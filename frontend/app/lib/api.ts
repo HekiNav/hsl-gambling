@@ -46,7 +46,7 @@ export interface APIShape {
     endTime: string,
     data: string
 }
-export type RacepairAPIMessage = APIMessage<Record<"first" | "second", { shape: APIShape, trip: APITrip, duration: number }>>
+export type RacepairAPIMessage = APIMessage<{trips: { shape: APIShape, trip: APITrip, duration: number }[]}>
 export async function getRacePair(): Promise<RacepairAPIMessage> {
     const response = await fetch(process.env.API_URL + "/racepair")
     try {
