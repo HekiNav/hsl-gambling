@@ -147,3 +147,19 @@
   }
 }
 ```
+
+### 5. /stop/
+
+*Get a stop where a trip may stop*
+#### Params
+- No params
+
+#### Data return type
+```json
+{
+  "data": {
+    "event": ..., //See /trips return type
+    "trip": ..., //See /trips return type,
+  }
+}
+```

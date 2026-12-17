@@ -1,5 +1,5 @@
 import * as mqtt from "mqtt"
-import { eventsTable, shapePointsTable, shapesTable, tripsTable, type eventType } from "./db/schema.js";
+import { eventsTable, shapePointsTable, shapesTable, tripsTable, type eventType, type Shape, type ShapePoint } from "./db/schema.js";
 import { db } from "./db.js";
 import { eq, sql } from "drizzle-orm";
 import { decode, encode, type EncodingConfig } from "./encoding.js";
@@ -174,23 +174,28 @@ export async function compactShapes() {
         .where(eq(shapesTable.tripId, tripId))
         .for("update")
 
-      const byTime = new Map((existing ? decode(existing.data, encodingConfig) : []).map(p => [p.time, p]))
-      for (const { lat, lng, speed, heading, timestamp, delay } of rows) {
-        const time = Math.round(timestamp.getTime() / 1000)
-        byTime.set(time, { lat, lng, speed, heading, time, delay })
-      }
-      const points = [...byTime.values()].sort((a, b) => a.time - b.time)
-
-      const shape = {
-        tripId,
-        maxSpeed: points.reduce((max, p) => Math.max(max, p.speed), 0),
-        maxDelay: points.reduce((max, p) => Math.max(max, p.delay), 0),
-        startTime: new Date(points[0]!.time * 1000),
-        endTime: new Date(points.at(-1)!.time * 1000),
-        data: encode(points, encodingConfig),
-      }
+      const shape = compactShape(existing, rows, tripId);
       await tx.insert(shapesTable).values(shape)
         .onConflictDoUpdate({ target: shapesTable.tripId, set: shape })
     })
   }
+}
+
+export function compactShape(existing: Shape | undefined, rows: ShapePoint[], tripId: string): Shape {
+  const byTime = new Map((existing ? decode(existing.data, encodingConfig) : []).map(p => [p.time, p]));
+  for (const { lat, lng, speed, heading, timestamp, delay } of rows) {
+    const time = Math.round(timestamp.getTime() / 1000);
+    byTime.set(time, { lat, lng, speed, heading, time, delay });
+  }
+  const points = [...byTime.values()].sort((a, b) => a.time - b.time);
+
+  const shape = {
+    tripId,
+    maxSpeed: points.reduce((max, p) => Math.max(max, p.speed), 0),
+    maxDelay: points.reduce((max, p) => Math.max(max, p.delay), 0),
+    startTime: new Date(points[0]!.time * 1000),
+    endTime: new Date(points.at(-1)!.time * 1000),
+    data: encode(points, encodingConfig),
+  };
+  return shape;
 }

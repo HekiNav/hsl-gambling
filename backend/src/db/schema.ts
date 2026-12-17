@@ -48,3 +48,6 @@ export const eventsTable = pgTable("events", {
     lng: doublePrecision(),
     delay: smallint(),
 })
+
+export type Shape = typeof shapesTable.$inferSelect
+export type ShapePoint = typeof shapePointsTable.$inferSelect

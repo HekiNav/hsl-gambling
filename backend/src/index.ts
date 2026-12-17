@@ -2,12 +2,13 @@ import express from "express"
 import "./mqtt.js"
 import { db } from "./db.js"
 import { and, between, eq, inArray, ne, SQL, sql } from "drizzle-orm"
-import { shapesTable, transportMode, tripsTable } from "./db/schema.js"
+import { shapesTable, transportMode, tripsTable, type Shape } from "./db/schema.js"
 import { alias } from "drizzle-orm/pg-core"
 import * as fs from "fs/promises"
 import { Marked } from "marked"
 import { markedHighlight } from "marked-highlight"
 import hljs from 'highlight.js';
+import { compactShape } from "./mqtt.js"
 
 const marked = new Marked(
     markedHighlight({
@@ -296,6 +297,57 @@ app.get("/racepair", async (req, res) => {
                 message: `Failed to get race pair: ${error}`
             },
             success: false
+        })
+    }
+})
+
+app.get("/stop", async (req, res) => {
+    try {
+        const event = await db.query.eventsTable.findFirst({
+            where: {
+                OR: [
+                    { eventType: "ars" },
+                    { eventType: "pas" }
+                ]
+            },
+            orderBy: {
+                timestamp: "desc"
+            },
+            with: {
+                trip: {
+                    with: {
+                        shapePoints: true,
+                        shape: true
+                    }
+                }
+            }
+        })
+        if (!event || !event.trip) return res.status(500).json({
+            success: false,
+            error: {
+                status: 500,
+                message: "Failed to get stop"
+            }
+        })
+        const {trip, ...restOfEvent} = event
+        const {shape, shapePoints, ...restOfTrip} = trip
+        res.json({
+            success: true,
+            data: {
+                event: restOfEvent,
+                trip: { 
+                    ...restOfTrip,
+                    shape: compactShape(shape || undefined, shapePoints || [], trip.tripId)
+                }
+            }
+        })
+    } catch (error) {
+        res.status(500).json({
+            success: false,
+            error: {
+                status: 500,
+                message: `Failed to get stop: ${error}`
+            }
         })
     }
 })
