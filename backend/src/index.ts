@@ -4,12 +4,74 @@ import { db } from "./db.js"
 import { and, between, eq, inArray, ne, SQL, sql } from "drizzle-orm"
 import { shapesTable, transportMode, tripsTable } from "./db/schema.js"
 import { alias } from "drizzle-orm/pg-core"
+import * as fs from "fs/promises"
+import { Marked } from "marked"
+import { markedHighlight } from "marked-highlight"
+import hljs from 'highlight.js';
+
+const marked = new Marked(
+    markedHighlight({
+        highlight(code, lang, info) {
+            const language = hljs.getLanguage(lang) ? lang : 'plaintext';
+            return hljs.highlight(code, { language }).value;
+        }
+    })
+)
 
 const app = express()
 const port = Number(process.env.API_PORT)
 
 app.listen(port, () => {
     console.log(`Listening on port ${port}`)
+})
+
+app.get("/", async (req, res) => {
+    const markdown = await fs.readFile("./API.md")
+    const parsed = await marked.parse(markdown.toString())
+    res.type("text/html").send(`
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API docs</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.13.0/styles/atom-one-dark.min.css">
+</head>
+<body>
+    <style>
+        body {
+            font-family: Arial, Helvetica, sans-serif;
+            background-color: #111;
+            --primary: rgb(15, 127, 15);
+            color: #eee;
+            padding: 4em;
+        }
+        main {
+            background-color: #333;
+            max-width: 80%;
+            width: 200em;
+            padding: 2em;
+        }
+        h1 {
+            color: var(--primary);
+        }
+        a {
+            color: var(--primary);
+        }
+        pre {
+            overflow-x: scroll;
+            width: 100%;
+            background-color: #222;
+            padding: 1em;
+            width: min-content;
+        }
+    </style>
+    <main>
+    ${parsed}
+    </main>
+</body>
+</html>  
+`)
 })
 
 app.get("/ping", (req, res) => {

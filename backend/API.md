@@ -1,5 +1,4 @@
 # API Docs
-[Back to README.md](./README.md)
 
 ## Data format
 1. Data should always be JSON
@@ -23,8 +22,7 @@
 
 ## Endpoints
 
-### 1. /ping
-**?message=\<string\>**
+### 1. /ping?message=\<string\>
 
 *Check if API is working*
 
@@ -40,15 +38,7 @@
 }
 ```
 
-### 2. /trips 
-**?transportMode=<transport_mode>**
-**&hasShape**
-**&beforeNow**
-**&withShape**
-**&withEvents**
-**&sort=\<sort_order\>**
-**&limit=\<number\>**
-**&offset=\<number\>**
+### 2. /trips?transportMode=<transport_mode> &hasShape &beforeNow &withShape &withEvents &sort=\<sort_order\> &limit=\<number\> &offset=\<number\>**
 
 *Query trips in bulk*
 
@@ -98,9 +88,7 @@
 }
 ```
 
-### 3. /trips/\<trip_id\>
-**?withShape**
-**&withEvents**
+### 3. /trips/\<trip_id\>?withShape &withEvents
 
 *Query trip by id*
 #### Params
@@ -117,9 +105,7 @@
 }
 ```
 
-### 4. /trips/\<date\>/\<filter\>
-**?withShape**
-**&withEvents**
+### 4. /trips/\<date\>/\<filter\>?withShape &withEvents
 
 *Query trips by date*
 #### Params
@@ -138,11 +124,7 @@
 }
 ```
 
-### 5. /racetrip/
-**?count=\<number\>**
-**&maxLengthDiff=\<number\>**
-**&maxSeparation=\<number\>**
-**&transportModes=\<transportMode[]\>**
+### 5. /racetrip/?count=\<number\> &maxLengthDiff=\<number\> &maxSeparation=\<number\> &transportModes=\<transportMode[]\>
 
 *Get a pair (or more) of similar trips to race*
 #### Params

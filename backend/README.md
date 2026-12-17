@@ -1,7 +1,12 @@
 # Hsl Gambling Backend
 
-API Docs are in [API.md](./API.md)
+Backend for the HSL Gambling project. responsible for:
+1. Collecting HSL MQTT Data
+2. Optimizing data, especially shapes
+3. Serving collected trips
+4. Generating race pairs (or groups of 3,4 or 5) for the frontend
 
+API Docs are in [API.md](./API.md)
 ## Usage
 
 ### Dev
