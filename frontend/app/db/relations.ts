@@ -11,12 +11,14 @@ export default defineRelations(schema, (r) => ({
         betTransaction: r.one.transactionsTable({
             from: r.raceGameTable.gameId,
             to: r.transactionsTable.gameId,
-            where: {type: "bet"}
+            where: { type: "bet" },
+            optional: true
         }),
         payoutTransaction: r.one.transactionsTable({
             from: r.raceGameTable.gameId,
             to: r.transactionsTable.gameId,
-            where: {type: "payout"}
+            where: { type: "payout" },
+            optional: true
         })
     },
     usersTable: {

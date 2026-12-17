@@ -32,7 +32,8 @@ export async function getLeaderboard(timePeriod: LeaderboardTimePeriod): Promise
             const games = await db.query.raceGameTable.findMany({
                 columns: {
                     userId: true,
-                    winState: true
+                    winState: true,
+                    gameId: true
                 },
                 with: {
                     betTransaction: {
@@ -54,13 +55,13 @@ export async function getLeaderboard(timePeriod: LeaderboardTimePeriod): Promise
                 },
                 where: {
                     startTime: {
-                        lte: new Date(Date.now() - (timePeriod == "today" ? 1 : 7) * 24 * 3600 * 1000)
+                        gte: new Date(Date.now() - (timePeriod == "today" ? 1 : 7) * 24 * 3600 * 1000)
                     }
                 }
             })
             return games.reduce<Map<number, { games: NonNullable<(Omit<typeof games[number], "user">)>[], user: typeof games[number]["user"] }>>((p, { user, ...game }) => {
                 if (!p.has(game.userId)) p.set(game.userId, { user: user, games: [] })
-                p.get(game.userId)?.games.push()
+                p.get(game.userId)?.games.push(game)
                 return p
             }, new Map()).values().map<LeaderboardItem>(({ games, user }) => {
                 let profit = 0
@@ -68,14 +69,14 @@ export async function getLeaderboard(timePeriod: LeaderboardTimePeriod): Promise
                 let played = games.length
                 games.forEach(g => {
                     profit -= g.betTransaction?.amount || 0
-                    profit += g.betTransaction?.amount || 0
+                    profit += g.payoutTransaction?.amount || 0
                     if (g.winState) won++
                 })
                 return {
                     gamesPlayed: games.length,
                     profit,
                     winRate: (won / (played || 1)),
-                    userId: games[0].userId,
+                    userId: user?.userId || 0,
                     username: user?.username || ""
                 }
             }).toArray()

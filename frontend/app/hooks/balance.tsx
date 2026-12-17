@@ -20,7 +20,7 @@ export function BalanceProvider({ children }: BalanceProviderProps) {
     getBalance().then(setBalance)
     let interval = setInterval(() => {
       getBalance().then(setBalance)
-    }, 300_000)
+    }, 30000_000)
     return () => clearInterval(interval)
   })
 

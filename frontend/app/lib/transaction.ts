@@ -6,9 +6,9 @@ import { getSession } from "./session";
 
 export async function executeTransaction(transaction: Omit<Transaction, "timestamp">) {
     const db = getDB()
-    await db
+    const [t] = await db
         .insert(transactionsTable)
-        .values({ ...transaction, timestamp: new Date(Date.now()) })
+        .values({ ...transaction, timestamp: new Date(Date.now()) }).returning()
     if (transaction.fromUserId) {
         await db.update(usersTable).set({
             balance: sql`${usersTable.balance} - ${transaction.amount}`
@@ -19,6 +19,7 @@ export async function executeTransaction(transaction: Omit<Transaction, "timesta
             balance: sql`${usersTable.balance} + ${transaction.amount}`
         }).where(eq(usersTable.userId, transaction.toUserId))
     }
+    return t.transactionId
 }
 export async function getBalance() {
     const { userId } = await getSession()

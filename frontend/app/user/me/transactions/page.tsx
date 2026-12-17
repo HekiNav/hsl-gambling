@@ -2,6 +2,7 @@
 import Button from "@/app/components/button"
 import Card from "@/app/components/card"
 import PageCard from "@/app/components/pageCard"
+import PageSwitcher from "@/app/components/pageSwitcher"
 import { Transaction } from "@/app/db/schema"
 import getDB from "@/app/lib/db"
 import { getSession } from "@/app/lib/session"
@@ -26,8 +27,8 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
         orderBy: {
             timestamp: "desc"
         },
-        limit: 50,
-        offset: 50 * Number(page) || 0
+        limit: 25,
+        offset: 25 * ((Number(page) - 1) || 0)
     })
     if (!transactions) return <>
         <PageCard>
@@ -39,6 +40,7 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
     return <>
         <PageCard>
             <h1 className="font-medium text-2xl font-round mb-8">Your transaction history</h1>
+            <PageSwitcher></PageSwitcher>
             <div className="flex flex-col gap-2">
                 {...transactions.map((t, i) => {
                     const lastTransaction = i != 0 && transactions[i - 1]
@@ -91,8 +93,12 @@ export default async function TransactionsPage({ searchParams }: { searchParams:
                         </Card>
                     </>
                 })}
+                {transactions.length === 0 && <p className="mt-8">
+                    No transactions {Number(page) > 1 && "on this page"}
+                </p>}
             </div>
-
+            <div className="my-8"></div>
+            <PageSwitcher></PageSwitcher>
         </PageCard>
         <div className="mx-auto w-100 text-center font-round mb-16">
             <Link href={"/user/me/"}><Button className="mt-4 bg-white text-blue! border-30 border-1">Back to profile</Button></Link>

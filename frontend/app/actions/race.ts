@@ -174,14 +174,6 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
             const winningTrip = score_0 > score_1 ? 0 : 1
             const winState = state.betTarget === winningTrip || score_0 === score_1
             const payout = winState ? state.betAmount * 2 : 0
-            await db
-                .update(raceGameTable)
-                .set({
-                    state: "complete",
-                    winState
-                })
-                .where(eq(raceGameTable.gameId, state.gameId))
-
             if (winState) {
                 await executeTransaction({
                     amount: state.betAmount * 2,
@@ -205,6 +197,13 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                     })
                     .where(eq(usersTable.userId, session.userId))
             }
+            await db
+                .update(raceGameTable)
+                .set({
+                    state: "complete",
+                    winState
+                })
+                .where(eq(raceGameTable.gameId, state.gameId))
             return {
                 ...state,
                 step: "results",
