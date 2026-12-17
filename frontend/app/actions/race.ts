@@ -171,10 +171,15 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
             if (state.step != "bet_placed") return {
                 step: "start"
             }
-            const score_0 = score(state.mode, state.trips[0], decode(state.trips[0].shape?.data || "", encodingConfig))
-            const score_1 = score(state.mode, state.trips[1], decode(state.trips[1].shape?.data || "", encodingConfig))
-            const winningTrip = score_0 > score_1 ? 0 : 1
-            const winState = score_0 === score_1 ? 1 : state.betTarget === winningTrip ? 2 : 0
+            const scores = state.trips.map(t => score(state.mode, t, decode(t.shape?.data || "", encodingConfig)))
+            const winningTrips = scores.reduce<number[]>((p, c, i, a) => {
+                const highest = a[p[0]]
+                if (c > highest || i == 0) return [i]
+                else if (c == highest) return [...p, i]
+                else return p
+            } , [])
+            const isTie = winningTrips.length > 1 && winningTrips.some(i => i == state.betTarget)
+            const winState = isTie ? 1 : state.betTarget === winningTrips[0] ? 2 : 0
             const payout = state.betAmount * winState
             if (winState) {
                 await executeTransaction({
