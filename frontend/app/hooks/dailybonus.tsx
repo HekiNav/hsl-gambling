@@ -3,6 +3,7 @@
 import { createContext, useContext, ReactNode, useEffect, useState } from "react";
 import { useSession } from "./session";
 import { isDailyBonusClaimed } from "../actions/dailybonus";
+import { useModal } from "./modal";
 export interface DailyBonusData { claimed: boolean | null, setClaimed: (claimed: boolean) => void }
 const DailyBonusContext = createContext<DailyBonusData | null>(null);
 
@@ -20,7 +21,14 @@ export function DailyBonusProvider({ children }: DailyBonusProviderProps) {
     isDailyBonusClaimed().then(setClaimed)
   }, [])
 
-  console.log(claimed)
+  const { openModal } = useModal()
+
+  useEffect(() => {
+    if (claimed !== false) return
+    openModal(<>
+      <h1>Daily bonus</h1>
+    </>)
+  }, [claimed])
 
   return (
     <DailyBonusContext.Provider value={{ claimed, setClaimed }}>

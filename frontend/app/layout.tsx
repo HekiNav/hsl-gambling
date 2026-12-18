@@ -10,6 +10,7 @@ import { config } from '@fortawesome/fontawesome-svg-core'
 import '@fortawesome/fontawesome-svg-core/styles.css'
 import { BalanceProvider } from "./hooks/balance";
 import { DailyBonusProvider } from "./hooks/dailybonus";
+import { ModalProvider } from "./hooks/modal";
 
 config.autoAddCss = false
 
@@ -27,12 +28,14 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
       <body className="bg-5 h-screen flex flex-col">
         <SessionProvider session={session}>
           <BalanceProvider>
-            <DailyBonusProvider>
-              <NavBar></NavBar>
-              <div className="grow w-full">
-                {children}
-              </div>
-            </DailyBonusProvider>
+            <ModalProvider>
+              <DailyBonusProvider>
+                <NavBar></NavBar>
+                <div className="grow w-full">
+                  {children}
+                </div>
+              </DailyBonusProvider>
+            </ModalProvider>
           </BalanceProvider>
         </SessionProvider>
       </body>

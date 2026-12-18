@@ -16,14 +16,13 @@ export async function getLeaderboard(timePeriod: LeaderboardTimePeriod): Promise
             return (await db.query.usersTable.findMany({
                 columns: {
                     gamesPlayed: true,
-                    balance: true,
                     userId: true,
                     username: true,
                     gamesWon: true,
                     amountWon: true,
                     amountLost: true
                 }
-            })).map<LeaderboardItem>(u => ({
+            })).filter(u => Object.entries(u).some(([k,v]) => ["userId", "username"].every(w => w !== k) && v !== 0)).map<LeaderboardItem>(u => ({
                 profit: u.amountWon - u.amountLost,
                 gamesPlayed: u.gamesPlayed,
                 userId: u.userId,

@@ -115,7 +115,7 @@ export default function RaceGamePage() {
                     <span className="font-medium text-2xl rounded-full text-white p-2 bg-blue px-4 w-25 text-center">{new Date(raceTime || 0).getHours()}:{new Date(raceTime || 0).getMinutes().toString().padStart(2, "0")}</span>
                 </div>
                 {state.error && <p className="text-error">{state?.error}</p>}
-                <div className="flex flex-col md:flex-row justify-center gap-4 items-center flex-wrap">
+                <div className="flex flex-col md:flex-row justify-center gap-4 items-center flex-wrap mb-16">
                     {...state.trips.flatMap((t, i) => <>
                         {/* i != 0 && <span className="font-round text-blue text-4xl font-medium text-center">vs</span> */}
                         <TripMapCard key={i} speed={raceSpeed} trip={t} mode={game?.id as RaceType} time={raceTime || 0} bet={state.betTarget == i}></TripMapCard>
