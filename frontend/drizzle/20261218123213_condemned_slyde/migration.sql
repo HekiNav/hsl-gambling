@@ -1,0 +1,1 @@
+ALTER TABLE `daily_bonus_table` DROP COLUMN `username`;

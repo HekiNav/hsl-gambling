@@ -25,8 +25,7 @@ export const dailyBonusTable = sqliteTable("daily_bonus_table", {
   dailyBonusId: text().primaryKey().$defaultFn(() => (Math.random() * 0xFFFFFFFFFFFFF).toString(36).slice(0, 16)),
   userId: int().references(() => usersTable.userId, {onDelete: "cascade"}),
   claimedAt: int({mode: "timestamp_ms"}).notNull(),
-  date: text().notNull(),
-  username: text().notNull(),
+  date: text().notNull()
 });
 
 export const transactionsTable = sqliteTable("transactions_table", {
