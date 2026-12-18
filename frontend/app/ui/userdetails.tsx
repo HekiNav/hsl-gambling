@@ -18,8 +18,7 @@ export default function UserDetails({ data }: { data: PlainUser }) {
         <div className="text-xl mt-4"><span className="text-blue font-medium">{data.amountWon! - data.amountLost!}</span><FontAwesomeIcon className="text-blue" size="xs" icon={faBusSimple}></FontAwesomeIcon> total gain</div>
         <div className="text-md">
             <span className="text-blue font-medium">{data.amountWon}</span><FontAwesomeIcon className="text-blue" size="sm" icon={faBusSimple}></FontAwesomeIcon> won<span className="rounded h-full font-60 font-bold inline-block mx-2">|</span>
-            <span className="text-blue font-medium">{data.amountLost}</span><FontAwesomeIcon className="text-blue" size="sm" icon={faBusSimple}></FontAwesomeIcon> lost<span className="rounded h-full font-60 font-bold inline-block mx-2">|</span>
-            <span className="text-blue font-medium">{data.amountBet! - data.amountWon! - data.amountLost!}</span><FontAwesomeIcon className="text-blue" size="sm" icon={faBusSimple}></FontAwesomeIcon> bet and quit
+            <span className="text-blue font-medium">{data.amountLost}</span><FontAwesomeIcon className="text-blue" size="sm" icon={faBusSimple}></FontAwesomeIcon> lost
         </div>
     </>
 }

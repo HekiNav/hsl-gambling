@@ -21,10 +21,10 @@ export async function getLeaderboard(timePeriod: LeaderboardTimePeriod): Promise
                     username: true,
                     gamesWon: true,
                     amountWon: true,
-                    amountBet: true
+                    amountLost: true
                 }
             })).map<LeaderboardItem>(u => ({
-                profit: u.amountWon - u.amountBet,
+                profit: u.amountWon - u.amountLost,
                 gamesPlayed: u.gamesPlayed,
                 userId: u.userId,
                 username: u.username,

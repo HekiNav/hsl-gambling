@@ -196,7 +196,7 @@ app.get("/racepair", async (req, res) => {
 
     const count = Number(req.query.count || "2")
     const maxLengthDiff = Number(req.query.maxLengthDiff || "15")
-    const maxSeparation = Number(req.query.maxSeparation || "120")
+    const maxSeparation = Number(req.query.maxSeparation || "60")
     const transportModes = req.query.transportModes?.toString().split(",")
 
     if (typeof count != "number" || Number.isNaN(count) || count < 2 || count > 5) return res.status(400).json({
@@ -266,7 +266,7 @@ app.get("/racepair", async (req, res) => {
                 .innerJoin(trips2, eq(trips2.tripId, shapes2.tripId))
                 .where(and(
                     eq(trips2.transportMode, first.trip.transportMode),
-                    between(shapes2.endTime, new Date(firstEnd - maxSeparation * MINUTE), new Date(firstEnd + maxSeparation * MINUTE)),
+                    between(shapes2.startTime, new Date(firstEnd - maxSeparation * MINUTE), new Date(firstEnd + maxSeparation * MINUTE)),
                     ne(trips2.tripId, first.trip.tripId),
                     sql`${duration(shapes2)} between ${first.duration - maxLengthDiff * 60} and ${first.duration + maxLengthDiff * 60}`
                 ))
