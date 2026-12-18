@@ -9,7 +9,8 @@ A full stack react app built with Vinext. Uses data from Digitransit and from th
 - Trip race game
     - User bets on one of the trips
     - The user can watch as the trips race
-    - 
+    - Up to 4 trips
+- Daily bonuses
 
 ## Usage
 

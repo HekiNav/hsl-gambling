@@ -195,7 +195,7 @@ app.get("/trips/:oday/:ref", async (req, res) => {
 app.get("/racepair", async (req, res) => {
 
     const count = Number(req.query.count || "2")
-    const maxLengthDiff = Number(req.query.maxLengthDiff || "15")
+    const maxLengthDiff = Number(req.query.maxLengthDiff || "30")
     const maxSeparation = Number(req.query.maxSeparation || "60")
     const transportModes = req.query.transportModes?.toString().split(",")
 

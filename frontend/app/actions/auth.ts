@@ -219,6 +219,18 @@ export async function logout() {
     redirect("/login/");
 }
 
+export async function deleteUser() {
+    const session = await getSession();
+    if (!session.isLoggedIn) return {
+        message: "Not logged in"
+    }
+    const db = getDB()
+    await db
+        .delete(usersTable)
+        .where(eq(usersTable.userId, session.userId!))
+    session.destroy();
+}
+
 
 async function hash(password: string): Promise<string> {
     return new Promise((resolve, reject) => {

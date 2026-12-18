@@ -6,15 +6,17 @@ import { getSession } from "../lib/session"
 import { executeTransaction } from "../lib/transaction"
 
 
-export async function claimDailyBonus(): Promise<{ error?: string }> {
-    if (await isDailyBonusClaimed()) return { error: "AlreadyClaimed" }
+export async function claimDailyBonus(): Promise<{ error?: string, claimed: boolean }> {
+    if (await isDailyBonusClaimed()) return { error: "Already claimed", claimed: true }
     const session = await getSession()
+    if (!session.isLoggedIn) return {claimed: false, error: "Not logged in"}
     const db = getDB()
     const [dailyBonus] = await db
         .insert(dailyBonusTable)
         .values({
             claimedAt: new Date(Date.now()),
-            date: dateToDateString(new Date())
+            date: dateToDateString(new Date()),
+            userId: session.userId!
         })
         .returning()
     await executeTransaction({
@@ -23,7 +25,7 @@ export async function claimDailyBonus(): Promise<{ error?: string }> {
         dailyBonusId: dailyBonus.dailyBonusId,
         toUserId: session.userId
     })
-    return {}
+    return { claimed: true }
 }
 export async function isDailyBonusClaimed(): Promise<boolean | null> {
     const session = await getSession()
@@ -36,6 +38,7 @@ export async function isDailyBonusClaimed(): Promise<boolean | null> {
             date: dateToDateString(new Date())
         },
     })
+    console.log(bonus)
     return !!bonus
 }
 function dateToDateString(d: Date) {

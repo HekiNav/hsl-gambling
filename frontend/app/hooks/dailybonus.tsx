@@ -1,9 +1,13 @@
 "use client";
 
-import { createContext, useContext, ReactNode, useEffect, useState } from "react";
+import { createContext, useContext, ReactNode, useEffect, useState, startTransition, useActionState } from "react";
 import { useSession } from "./session";
-import { isDailyBonusClaimed } from "../actions/dailybonus";
+import { claimDailyBonus, isDailyBonusClaimed } from "../actions/dailybonus";
 import { useModal } from "./modal";
+import { faBusSimple } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import Button from "../components/button";
+import { useBalance } from "./balance";
 export interface DailyBonusData { claimed: boolean | null, setClaimed: (claimed: boolean) => void }
 const DailyBonusContext = createContext<DailyBonusData | null>(null);
 
@@ -14,6 +18,8 @@ interface DailyBonusProviderProps {
 export function DailyBonusProvider({ children }: DailyBonusProviderProps) {
   const [claimed, setClaimed] = useState<boolean | null>(null)
 
+  const [state, action, isPending] = useActionState(claimDailyBonus, { claimed: false })
+
   const session = useSession()
 
   useEffect(() => {
@@ -21,14 +27,30 @@ export function DailyBonusProvider({ children }: DailyBonusProviderProps) {
     isDailyBonusClaimed().then(setClaimed)
   }, [])
 
-  const { openModal } = useModal()
+  const { openModal, closeModal } = useModal()
+  const { updateBalance } = useBalance()
 
   useEffect(() => {
+    console.log(state.claimed, claimed)
+    if (state.claimed && !claimed) {
+      closeModal()
+      setClaimed(state.claimed)
+      updateBalance()
+      return
+    }
+
     if (claimed !== false) return
     openModal(<>
-      <h1>Daily bonus</h1>
+      <h1 className="text-2xl font-medium text-blue">Daily bonus</h1>
+      <p className="my-4">Claim your daily bonus of <span className="text-blue">{500}</span><FontAwesomeIcon className="text-blue" size="sm" icon={faBusSimple}></FontAwesomeIcon></p>
+      <p className="text-error">{state.error}</p>
+      <Button loading={isPending} onClick={() => {
+        startTransition(() => {
+          action()
+        })
+      }}>Claim</Button>
     </>)
-  }, [claimed])
+  }, [claimed, state, isPending])
 
   return (
     <DailyBonusContext.Provider value={{ claimed, setClaimed }}>

@@ -1,8 +1,8 @@
 "use client";
 
 import { createContext, useContext, ReactNode, useState, useCallback } from "react";
-import { useSession } from "./session";
 import { Modal } from "../components/modal";
+import Button from "../components/button";
 
 export interface ModalData {
   open: boolean,
@@ -24,7 +24,7 @@ export function ModalProvider({ children }: ModalProviderProps) {
   return (
     <ModalContext.Provider value={{ open, setOpen, content, setContent }}>
       {children}
-      <Modal open={open} onClose={() => setOpen(false)}>{content}</Modal>
+      <Modal className="p-4" open={open} onClose={() => setOpen(false)}>{content}</Modal>
     </ModalContext.Provider>
   );
 }
@@ -32,8 +32,13 @@ export function ModalProvider({ children }: ModalProviderProps) {
 export function useModal() {
   const context = useContext(ModalContext);
   if (!context) {
+    return {
+      openModal: () => {},
+      closeModal: () => {},
+      openConfirmation: () => {},
+    }
     throw new Error("useModal must be used within a ModalProvider");
-  } 
+  }
   function openModal(node: ReactNode) {
     context!.setContent(node)
     context!.setOpen(true)
@@ -42,9 +47,14 @@ export function useModal() {
     context!.setOpen(false)
   }
 
-  function openConfiramtion(title: ReactNode, desc: ReactNode, onConfirm: () => void) {
+  function openConfiramtion(title: ReactNode, desc: ReactNode, confirmButton: ReactNode, onConfirm: () => void) {
     context!.setContent(<>
-      <h1>{title}</h1>
+      <h1 className="text-blue text-2xl font-medium">{title}</h1>
+      <p className="my-4 w-120">{desc}</p>
+      <div className="flex gap-4">
+        <Button className="bg-white text-blue! border-30 border-1" onClick={() => context?.setOpen(false)}>Cancel</Button>
+        <Button onClick={onConfirm}>{confirmButton}</Button>
+      </div>
     </>)
     context!.setOpen(true)
   }

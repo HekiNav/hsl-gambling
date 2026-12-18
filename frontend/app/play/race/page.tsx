@@ -86,10 +86,9 @@ export default function RaceGamePage() {
                 <h1 className="text-blue text-4xl font-round font-medium">Place your bets</h1>
                 <p className="font-round text-xl">{game?.winDesc}</p>
                 <div className="flex md:flex-row flex-col justify-start gap-4 items-center flex-wrap">
-                    {...state.trips.flatMap((t, i) => <>
-                        {/* i != 0 && <span className="font-round text-blue text-4xl font-medium text-center">vs</span> */}
+                    {...state.trips.flatMap((t, i) => 
+                        /* i != 0 && <span className="font-round text-blue text-4xl font-medium text-center">vs</span> */
                         <TripCard trip={t} bet={bet == i} setBet={() => setBet(i)}></TripCard>
-                    </>
                     )}
                 </div>
                 <div className="flex md:flex-row flex-col justify-start gap-4 items-center">
@@ -116,10 +115,10 @@ export default function RaceGamePage() {
                 </div>
                 {state.error && <p className="text-error">{state?.error}</p>}
                 <div className="flex flex-col md:flex-row justify-center gap-4 items-center flex-wrap mb-16">
-                    {...state.trips.flatMap((t, i) => <>
-                        {/* i != 0 && <span className="font-round text-blue text-4xl font-medium text-center">vs</span> */}
+                    {...state.trips.flatMap((t, i) => 
+                        /* i != 0 && <span className="font-round text-blue text-4xl font-medium text-center">vs</span> */
                         <TripMapCard key={i} speed={raceSpeed} trip={t} mode={game?.id as RaceType} time={raceTime || 0} bet={state.betTarget == i}></TripMapCard>
-                    </>
+                    
                     )}
                 </div>
                 <div className="fixed w-screen bottom-0 flex p-8 left-0">

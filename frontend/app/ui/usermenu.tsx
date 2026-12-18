@@ -20,9 +20,9 @@ export default function UserMenu({ session }: { session: SessionData }) {
             </Button>
         </Link>}
         {session.isLoggedIn && <>
-            <div className="ml-auto text-white flex items-center md:gap-1 gap-0.5 relative">
+            <div className="ml-auto text-white flex items-center md:gap-1 gap-0.5 relative cursor-pointer">
                 <FontAwesomeIcon size="lg" className="md:h-6! h-4!" icon={session.role == "admin" ? faUserTie : faUser}></FontAwesomeIcon>
-                <button onTouchStart={() => setUserMenuOpen(!userMenuOpen)} onBlur={() => setTimeout(() => setUserMenuOpen(false), 500)} onFocus={() => setUserMenuOpen(true)} className="text-white font-round md:text-2xl text-md text-white flex items-center">
+                <button onTouchStart={() => setUserMenuOpen(!userMenuOpen)} onBlur={() => setTimeout(() => setUserMenuOpen(false), 500)} onFocus={() => setUserMenuOpen(true)} className="text-white font-round md:text-2xl text-md text-white flex items-center cursor-pointer">
                     {session.username}
                 </button>
                 <div className="rounded-full bg-white px-1 md:px-2 md:py-0.5 gap-1 text-blue ml-1 flex items-center">
