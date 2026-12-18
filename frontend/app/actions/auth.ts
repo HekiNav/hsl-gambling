@@ -7,6 +7,7 @@ import * as crypto from "node:crypto"
 import { getSession } from "../lib/session"
 import { redirect } from "next/navigation"
 import { eq } from "drizzle-orm"
+import { executeTransaction } from "../lib/transaction"
 
 export async function signup(state: SignupFormState, formData: FormData): Promise<SignupFormState> {
     const validatedFields = SignupFormSchema.safeParse({
@@ -70,6 +71,11 @@ export async function signup(state: SignupFormState, formData: FormData): Promis
             message: 'An error occurred while creating your account.',
         }
     }
+    await executeTransaction({
+        amount: 500,
+        type: "initial_balance",
+        fromUserId: user.userId
+    })
 
     const session = await getSession();
     session.userId = user.userId;

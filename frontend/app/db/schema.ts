@@ -2,7 +2,7 @@ import { int, sqliteTable, text } from "drizzle-orm/sqlite-core";
 import { Role } from "../lib/defs";
 
 export type GameState = "complete" | "in_progress"
-export type TransactionType = "user_transfer" | "bet" | "payout" | "daily_bonus" | "admin_grant"
+export type TransactionType = "user_transfer" | "bet" | "payout" | "daily_bonus" | "admin_grant" | "initial_balance"
 export type RaceType = "stop_count" | "total_delay" | "total_wait" | "tlp_accepted"
 
 export const usersTable = sqliteTable("users_table", {
@@ -12,7 +12,7 @@ export const usersTable = sqliteTable("users_table", {
   password: text().notNull(),
   role: text().$type<Role>().default("user").notNull(),
   createdAt: int().$defaultFn(() => Date.now()).notNull(),
-  balance: int().default(500).notNull(),
+  balance: int().default(0).notNull(),
   gamesPlayed: int().default(0).notNull(),
   gamesWon: int().default(0).notNull(),
   gamesLost: int().default(0).notNull(),

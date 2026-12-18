@@ -17,7 +17,6 @@ export function Leaderboard() {
     useEffect(() => {
         getLeaderboard(timePeriod).then((e) => setData(e))
     }, [timePeriod])
-
     return <>
         <div className="flex flex-row gap-2">
             <Button onClick={() => setTimePeriod("all_time")} slim className={`w-min border-1 text-md! transition-500 transition-all ${timePeriod == "all_time" ? "bg-blue! text-white! border-transparent" : "border-30 bg-white! text-blue!"}`}>All time</Button>

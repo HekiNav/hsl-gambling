@@ -14,7 +14,7 @@ export default function Home() {
       </section>
       <section className="flex flex-col gap-8 px-4 md:px-12 mt-16 w-full overflow-x-scroll text-nowrap">
           <h1 className="text-blue text-xl font-round font-medium">Leaderboard</h1>
-          <Leaderboard timePeriod="all_time"></Leaderboard>
+          <Leaderboard></Leaderboard>
       </section>
     </main>
   );

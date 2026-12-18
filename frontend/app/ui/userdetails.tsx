@@ -3,6 +3,7 @@ import { PlainUser, User } from "../db/schema";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 export default function UserDetails({ data }: { data: PlainUser }) {
+    console.log(data)
     return <>
         <h2 className="font-medium text-4xl font-round mb-2 text-blue">{data.username}</h2>
         User created on {new Date(data.createdAt || Date.now()).toLocaleDateString()}

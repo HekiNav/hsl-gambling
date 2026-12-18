@@ -103,7 +103,7 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                 error: `Server error 500: Error while inserting to database`
             }
             const tripDetails = await Promise.all(racePairData.data.trips.map(t => getTripDetails(t.trip)))
-            if (tripDetails.some(t => !t)) return {
+            if (tripDetails.some(t => !t || !(t.data?.fuzzyTrip?.route || t.data?.route))) return {
                 step: "start",
                 error: `Server error 500: Error while fetching data from Digitransit`
             }
@@ -130,7 +130,7 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                         .number()
                         .min(1, { error: "Bet must be at least 1" })
                         .max(userBalance?.balance || 0, { error: "You cannot bet more than your balance" }),
-                    target: z.union([z.literal(0), z.literal(1)], { error: "Bet target invalid" })
+                    target: z.union([z.literal(0), z.literal(1), z.literal(2), z.literal(3), z.literal(4)], { error: "Bet target invalid" })
                 }, { error: "Invalid bet" }).safeParseAsync({ amount: action.betAmount, target: action.betTarget })
             if (!parsedBet.success) return {
                 ...state,
@@ -180,10 +180,10 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
             } , [])
             const isTie = winningTrips.length > 1 && winningTrips.some(i => i == state.betTarget)
             const winState = isTie ? 1 : state.betTarget === winningTrips[0] ? 2 : 0
-            const payout = state.betAmount * winState
+            const payout = winState == 1 ? state.betAmount : state.betAmount * state.trips.length
             if (winState) {
                 await executeTransaction({
-                    amount: state.betAmount * state.trips.length,
+                    amount: payout,
                     gameId: state.gameId,
                     type: "payout",
                     toUserId: session.userId
@@ -191,7 +191,7 @@ export async function race(state: AnyRaceGameState, action: AnyRaceGameAction): 
                 await db
                     .update(usersTable)
                     .set({
-                        amountWon: sql`${usersTable.amountWon} + ${state.betAmount}`,
+                        amountWon: sql`${usersTable.amountWon} + ${payout - state.betAmount}`,
                         gamesWon: sql`${usersTable.gamesWon} + 1`,
                     })
                     .where(eq(usersTable.userId, session.userId))
