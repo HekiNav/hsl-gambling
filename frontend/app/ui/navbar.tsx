@@ -23,7 +23,7 @@ const navItems: NavItem[] = [
 export default async function NavBar() {
     const session = await getPlainSession()
     return <nav className="bg-blue w-full p-4 flex flex-row md:gap-4 gap-2 h-16 items-center">
-        {...navItems.map((n, i) =>
+        {...(session.role == "admin" ? [...navItems, {content: "Admin", path: "/admin/"}] : navItems).map((n, i) =>
             <>
                 <Link href={n.path} className={`font-round font-medium md:text-xl text-md text-white! shrink text-nowrap w-min`}>
                     {n.content}

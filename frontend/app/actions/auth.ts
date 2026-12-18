@@ -74,7 +74,7 @@ export async function signup(state: SignupFormState, formData: FormData): Promis
     await executeTransaction({
         amount: 500,
         type: "initial_balance",
-        fromUserId: user.userId
+        toUserId: user.userId
     })
 
     const session = await getSession();
