@@ -19,7 +19,7 @@ import Link from "vinext/shims/link"
 import { useBalance } from "@/app/hooks/balance"
 import { faBusSimple } from "@fortawesome/free-solid-svg-icons"
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome"
-import { AnyClassicGameAction, AnyClassicGameState, classic } from "@/app/actions/classic"
+import { AnyClassicGameAction, AnyClassicGameState, APITripWithRoute, classic } from "@/app/actions/classic"
 setWorkerUrl("/maplibre-gl-worker.js")
 
 const fps = 60
@@ -37,11 +37,14 @@ export default function ClassicGamePage() {
 
     const [state, action, isPending] = useActionState<AnyClassicGameState, AnyClassicGameAction>(classic, { step: "start" })
 
-    const [bet, setBet] = useState<null | number>(null)
+    const [bet, setBet] = useState<boolean>(false)
     const [betAmount, setBetAmount] = useState<number | null>(100)
     const [raceTime, setRaceTime] = useState<number | null>(Date.now())
     const [raceSpeed, setRaceSpeed] = useState<number>(1)
     const [raceComplete, setRaceComplete] = useState<boolean>(false)
+
+    const TRIP_TIME = 2 * 60_000
+    const BET_LIMIT = 0.75
 
     useEffect(() => {
         if (state.step == "bet_placing") {
@@ -52,11 +55,12 @@ export default function ClassicGamePage() {
             updateBalance()
             setRaceTime(null)
         }
-        if (state.step != "bet_placed") return
+        if (state.step == "start" || state.step == "results") return
+
         updateBalance()
-        setBet(null)
-        const start = Math.min(...state.trips.map(t => dateStringtoEpoch(t.shape?.startTime!)))
-        const end = Math.max(...state.trips.map(t => dateStringtoEpoch(t.shape?.endTime!)))
+        setBet(false)
+        const start = Math.max(dateStringtoEpoch(state.trip.shape?.startTime!), dateStringtoEpoch(state.event.timestamp) - TRIP_TIME)
+        const end = dateStringtoEpoch(state.event.timestamp)
         let i = raceTime ? (raceTime - start) / (60_000 / fps) : 0
         if (!raceTime) setRaceTime(start)
         let timeout = setInterval(() => {
@@ -76,22 +80,17 @@ export default function ClassicGamePage() {
                 <h1 className="text-blue text-4xl font-round font-medium">Race: {game?.name}</h1>
                 <p className="font-round text-xl">Choose a risk level. Winning with 2 trips earns a 2x multiplier, winning with 3 trips is 3x and so on. </p>
                 <p className="text-error">{state?.error}</p>
-                {[2, 3, 4].map((n, i) =>
-                    <Button key={i} className="w-60 text-xl!" loading={isPending} onClick={() => startTransition(() => action({ type: "start", mode: params.get("mode")!, tripCount: n }))}>Start with {n} trips</Button>
-                )}
+                <Button className="w-60 text-2xl!" loading={isPending} onClick={() => startTransition(() => action({ type: "start", mode: params.get("mode")! }))}>Start</Button>
             </section>
         </main>}
-        {state.step == "bet_placing" && <main className="bg-white px-6 py-10 md:w-250 md:max-w-8/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
+        {(state.step == "bet_placing" || state.step == "bet_placed") && <main className="bg-white px-6 py-10 md:w-250 md:max-w-8/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
             <section className="flex flex-col gap-8 md:px-4 md:px-12 px-4 md:pb-0 pb-16">
                 <h1 className="text-blue text-4xl font-round font-medium">Place your bets</h1>
                 <p className="font-round text-xl">{game?.winDesc}</p>
                 <div className="flex md:flex-row flex-col justify-start gap-4 items-center flex-wrap">
-                    {...state.trips.flatMap((t, i) => 
-                        /* i != 0 && <span className="font-round text-blue text-4xl font-medium text-center">vs</span> */
-                        <TripCard key={i} trip={t} bet={bet == i} setBet={() => setBet(i)}></TripCard>
-                    )}
+                    <MapCard trip={state.trip} time={raceTime || 0} speed={raceSpeed}></MapCard>
                 </div>
-                <div className="flex md:flex-row flex-col justify-start gap-4 items-center">
+                {state.step == "bet_placing" && <div className="flex md:flex-row flex-col justify-start gap-4 items-center">
                     <Input disabled={isPending} type="number" id="bet_amount" value={betAmount || ""} onChange={(e) => setBetAmount(e.target.value ? Number(e.target.value) : null)}></Input>
                     <div className="w-full shrink flex flex-row gap-1 md:justify-start justify-center">
                         <Button disabled={isPending} slim className="min-w-min!" onClick={() => betAmount && betAmount % 10 == 0 && betAmount < 100 ? setBetAmount(betAmount + 10) : setBetAmount(10)}>10</Button>
@@ -99,7 +98,7 @@ export default function ClassicGamePage() {
                         <Button disabled={isPending} slim className="min-w-min!" onClick={() => betAmount && betAmount % 1000 == 0 && betAmount < 10000 ? setBetAmount(betAmount + 1000) : setBetAmount(1000)}>1000</Button>
                         <Button disabled={isPending} slim className="min-w-min!" onClick={() => setBetAmount(state.balance)}>All in</Button>
                     </div>
-                </div>
+                </div>}
                 <p className="text-error">{state?.error}</p>
                 <Button loading={isPending} className="min-w-min!" onClick={() => {
                     if (!betAmount || bet === null || bet === undefined) return alert("Please select a trip and enter a valid amount")
@@ -107,37 +106,17 @@ export default function ClassicGamePage() {
                 }}>Place bet</Button>
             </section>
         </main>}
-        {state.step == "bet_placed" && <main className="bg-white px-6 py-10 md:w-400 md:max-w-10/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
-            <section className="flex flex-col gap-8 px-4 md:px-12 md:pb-0 pb-16">
-                <div className="flex flex-row justify-between gap-4 items-center justify-between">
-                    <h1 className="text-blue text-3xl font-round font-medium">{game?.winDesc}</h1>
-                    <span className="font-medium text-2xl rounded-full text-white p-2 bg-blue px-4 w-25 text-center">{new Date(raceTime || 0).getHours()}:{new Date(raceTime || 0).getMinutes().toString().padStart(2, "0")}</span>
-                </div>
-                {state.error && <p className="text-error">{state?.error}</p>}
-                <div className="flex flex-col md:flex-row justify-center gap-4 items-center flex-wrap mb-16">
-                    {...state.trips.flatMap((t, i) => 
-                        /* i != 0 && <span className="font-round text-blue text-4xl font-medium text-center">vs</span> */
-                        <TripMapCard key={i} speed={raceSpeed} trip={t} mode={game?.id as RaceType} time={raceTime || 0} bet={state.betTarget == i}></TripMapCard>
-                    
-                    )}
-                </div>
-                <div className="fixed w-screen bottom-0 flex p-8 left-0">
-                    <Button className={`w-80 text-3xl! mx-auto select-none ${raceSpeed != 1 ? "bg-lightblue!" : ""}`} hidden={raceComplete} onTouchStart={() => setRaceSpeed(3)} onTouchEnd={() => setRaceSpeed(1)} onMouseDown={(e) => setRaceSpeed(e.shiftKey ? 10 : 3)} onMouseUp={() => setRaceSpeed(1)} onMouseLeave={() => setRaceSpeed(1)}>Speed up</Button>
-                    <Button className="w-80 text-3xl! mx-auto" hidden={!raceComplete} loading={isPending} onClick={() => startTransition(() => action({ type: "payout" }))}>Next</Button>
-                </div>
-            </section>
-        </main>}
+
         {state.step == "results" && <main className="bg-white px-6 py-10 md:w-250 md:max-w-8/10 w-full mx-auto shadow-lg h-full overflow-y-scroll">
             <section className="flex flex-col gap-8 px-4 md:px-12 md:pb-0 pb-16">
                 <h1 className="text-blue text-4xl font-round font-medium">Results</h1>
                 <p className="font-round text-xl">
-                    {state.winState === 2 && <>You bet correctly and won <span className="text-blue">{state.payout}</span><FontAwesomeIcon className="text-blue" size="sm" icon={faBusSimple}></FontAwesomeIcon></>}
-                    {state.winState === 1 && <>The trips tied so you got your bet of <span className="text-blue">{state.payout}</span><FontAwesomeIcon className="text-blue" size="sm" icon={faBusSimple}></FontAwesomeIcon> back</>}
-                    {state.winState === 0 && "Your bet lost. Better luck next time"}
+                    {state.winState && <>You bet correctly and won <span className="text-blue">{state.payout}</span><FontAwesomeIcon className="text-blue" size="sm" icon={faBusSimple}></FontAwesomeIcon></>}
+                    {!state.winState && "Your bet lost. Better luck next time"}
                 </p>
                 <p className="text-error">{state?.error}</p>
                 <div className="flex flex-col gap-4 md:flex-row flex-wrap md:justify-start justify-center items-center w-full">
-                    <Button className="w-fit!" loading={isPending} onClick={() => startTransition(() => action({ type: "start", mode: state.mode, tripCount: state.tripCount }))}>Play Again</Button>
+                    <Button className="w-fit!" loading={isPending} onClick={() => startTransition(() => action({ type: "start", mode: state.mode }))}>Play Again</Button>
                     <Link href="/play/"><Button disabled={isPending} className="w-fit!">Change gamemode</Button></Link>
                 </div>
             </section>
@@ -145,17 +124,7 @@ export default function ClassicGamePage() {
     </main>
 }
 
-function TripCard({ trip, bet, setBet }: { trip: APITripWithRouteAndStop, bet: boolean, setBet: () => void }) {
-    return <Card header={`Route ${trip.route.shortName || trip.route.longName}`} className="md:max-w-[45%] w-full h-full! grow pb-auto">
-        <p className="font-round text-md">
-            Departure time: <b className="font-medium">{trip.startTime.slice(0, 5)}</b> <br />
-            Route: <b className="font-medium">{trip.stops[0].name}</b> to <b className="font-medium">{trip.stops[trip.stops.length - 1].name}</b>
-        </p>
-        <Button className={`w-full border-1 text-md! mt-8 transition-500 transition-all ${bet ? "bg-blue! text-white! border-transparent" : "border-30 bg-white! text-blue!"}`} onClick={setBet}>{bet ? "Selected" : "Select"}</Button>
-    </Card>
-}
-
-function TripMapCard({ trip, mode, time, bet, speed }: { trip: APITripWithRouteAndStop, mode: RaceType, time: number, bet: boolean, speed: number }) {
+function MapCard({ trip, time, speed }: { trip: APITripWithRoute, time: number, speed: number }) {
     const shape = useMemo(() => decode(trip.shape?.data || "", encodingConfig), [trip])
     const filteredShape = shape.filter(s => s.time <= time / 1000)
     const lastPoint = filteredShape[filteredShape.length - 1]
@@ -205,21 +174,11 @@ function TripMapCard({ trip, mode, time, bet, speed }: { trip: APITripWithRouteA
                 properties: {
                     type: "non-poi"
                 }
-            },
-            ...(filter(mode, trip, shape, time).flatMap((a, i) => a.map<GeoJSON.Feature<GeoJSON.Point, { type: "poi" | "non-poi" }>>(poi => ({
-                type: "Feature",
-                geometry: {
-                    type: "Point",
-                    coordinates: [poi?.lng || 25, poi?.lat || 60]
-                },
-                properties: {
-                    type: i == 0 ? "poi" : "non-poi"
-                }
-            }))))
+            }
         ]
     }
 
-    return <Card header={`Route ${trip.route.shortName || trip.route.longName} ${bet ? "(Your bet)" : ""} ${filteredShape.length == 0 ? `(Departs in ${Math.round((shape[0].time * 1000 - time) / 60_000)} min)` : ""}`} className="grow h-full w-full md:max-w-[45%]!">
+    return <Card header={`Route ${trip.route.shortName || trip.route.longName} ${filteredShape.length == 0 ? `(Departs in ${Math.round((shape[0].time * 1000 - time) / 60_000)} min)` : ""}`} className="grow h-full w-full md:max-w-[45%]!">
         <div className="w-auto -mx-4 -mt-4 mb-4">
             <Map
                 interactive={false}
@@ -267,30 +226,10 @@ function TripMapCard({ trip, mode, time, bet, speed }: { trip: APITripWithRouteA
         </div>
 
         <div className="font-round">
-            {mode == "stop_count" && <>
-                <h2 className="w-full text-center text-lg font-round">Stops</h2>
-                <div className="w-full text-center text-2xl font-medium font-round text-blue">
-                    {score(mode, trip, shape, time)}
-                </div>
-            </>}
-            {mode == "tlp_accepted" && <>
-                <h2 className="w-full text-center text-lg font-round">Traffic light priorities</h2>
-                <div className="w-full text-center text-2xl font-medium font-round text-blue">
-                    {score(mode, trip, shape, time)}
-                </div>
-            </>}
-            {mode == "total_delay" && <>
-                <h2 className="w-full text-center text-lg font-round">Delay</h2>
-                <div className="w-full text-center text-2xl font-medium font-round text-blue">
-                    {secondsToDelay(score(mode, trip, shape, time))}
-                </div>
-            </>}
-            {mode == "total_wait" && <>
-                <h2 className="w-full text-center text-lg font-round">Waiting time</h2>
-                <div className="w-full text-center text-2xl font-medium font-round text-blue">
-                    {secondsToTime(score(mode, trip, shape, time))}
-                </div>
-            </>}
+            <h2 className="w-full text-center text-lg font-round">Stopped</h2>
+            <div className="w-full text-center text-2xl font-medium font-round text-blue">
+                -
+            </div>
         </div>
     </Card>
 }
