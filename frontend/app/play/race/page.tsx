@@ -88,7 +88,7 @@ export default function RaceGamePage() {
                 <div className="flex md:flex-row flex-col justify-start gap-4 items-center flex-wrap">
                     {...state.trips.flatMap((t, i) => 
                         /* i != 0 && <span className="font-round text-blue text-4xl font-medium text-center">vs</span> */
-                        <TripCard trip={t} bet={bet == i} setBet={() => setBet(i)}></TripCard>
+                        <TripCard key={i} trip={t} bet={bet == i} setBet={() => setBet(i)}></TripCard>
                     )}
                 </div>
                 <div className="flex md:flex-row flex-col justify-start gap-4 items-center">

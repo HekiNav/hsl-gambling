@@ -46,8 +46,8 @@ export interface APIShape {
     endTime: string,
     data: string
 }
-export type RacepairAPIMessage = APIMessage<{trips: { shape: APIShape, trip: APITrip, duration: number }[]}>
-export async function getRacePair({tripCount = 2}: {tripCount?: number}): Promise<RacepairAPIMessage> {
+export type RacepairAPIMessage = APIMessage<{ trips: { shape: APIShape, trip: APITrip, duration: number }[] }>
+export async function getRacePair({ tripCount = 2 }: { tripCount?: number }): Promise<RacepairAPIMessage> {
     const response = await fetch(process.env.API_URL + "/racepair?count=" + tripCount)
     try {
         const json = await response.json()
@@ -60,6 +60,60 @@ export async function getRacePair({tripCount = 2}: {tripCount?: number}): Promis
             },
             success: false
         }
+    }
+}
+export type ClassicStopAPIMessage = APIMessage<{ event: APIEvent, trip: APITrip }>
+export async function getClassicStop(): Promise<ClassicStopAPIMessage> {
+    const response = await fetch(process.env.API_URL + "/stop/")
+    try {
+        const json = await response.json()
+        return json as ClassicStopAPIMessage
+    } catch (error) {
+        return {
+            error: {
+                status: response.status,
+                message: response.statusText
+            },
+            success: false
+        }
+    }
+}
+const stopTripQuery = `
+query TripStopQuery($route: String!, $stop: String!) {
+  route(id: $route) {
+    gtfsId
+    shortName
+    longName
+    mode
+    type
+  }
+  stop(id: $stop) {
+    name
+    locationType
+    desc
+    platformCode
+    gtfsId
+  }
+}
+`
+export type StopAndTrip = { data?: { route?: DigitransitRoute, stop?: DigitransitStop } }
+export async function getStopAndTripDetails(stopId: string, routeId: string): Promise<StopAndTrip | null> {
+    const response = await fetch(process.env.DIGITRANSIT_URL || "", {
+        method: "POST",
+        headers: {
+            "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+            query: tripQuery,
+            variables: { "route": `HSL:${routeId}`, "stop": `HSL:${stopId}` }
+        })
+    })
+    try {
+        const json = await response.json()
+        return json as TripQueryResult
+    } catch (error) {
+        console.error(error)
+        return null
     }
 }
 export async function getTripEventsAndShape(tripId: string): Promise<APIMessage<{ trip: APITrip }>> {

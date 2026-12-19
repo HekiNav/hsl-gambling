@@ -4,6 +4,7 @@ import { Role } from "../lib/defs";
 export type GameState = "complete" | "in_progress"
 export type TransactionType = "user_transfer" | "bet" | "payout" | "daily_bonus" | "admin_grant" | "initial_balance"
 export type RaceType = "stop_count" | "total_delay" | "total_wait" | "tlp_accepted"
+export type ClassicType = "classic"
 
 export const usersTable = sqliteTable("users_table", {
   userId: int().primaryKey({ autoIncrement: true }),
@@ -48,6 +49,17 @@ export const raceGameTable = sqliteTable("race_game_table", {
   betTarget: int(),
   winState: int().$type<0 | 1 | 2>(),
   mode: text().$type<RaceType>().notNull()
+})
+export const classicGameTable = sqliteTable("classic_game_table", {
+  gameId: text().primaryKey().$defaultFn(() => (Math.random() * 0xFFFFFFFFFFFFF).toString(36).slice(0, 8)),
+  userId: int().notNull().references(() => usersTable.userId, {onDelete: "cascade"}),
+  tripId: text().notNull(),
+  stopId: text().notNull(),
+  state: text().$type<GameState>().notNull(),
+  startTime: int({mode: "timestamp_ms"}).notNull(),
+  betTarget: int({mode: "boolean"}),
+  winState: int({mode: "boolean"}),
+  mode: text().$type<ClassicType>().notNull()
 })
 
 export type User = typeof usersTable.$inferInsert;

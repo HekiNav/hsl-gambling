@@ -308,7 +308,10 @@ app.get("/stop", async (req, res) => {
                 OR: [
                     { eventType: "ars" },
                     { eventType: "pas" }
-                ]
+                ],
+                trip: {
+                    transportMode: "bus"
+                }
             },
             orderBy: {
                 timestamp: "desc"

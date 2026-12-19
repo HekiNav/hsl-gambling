@@ -52,6 +52,13 @@ export const categories: GameCategory[] = [
                 link: "/play/race/?mode=total_wait",
                 id: "total_wait",
                 winDesc: "The vehicle with the MOST waiting time wins"
+            },
+            {
+                name: "Waiting time",
+                desc: "Bet on which vehicle spends more time waiting (not moving)",
+                link: "/play/race/?mode=total_wait",
+                id: "total_wait",
+                winDesc: "The vehicle with the MOST waiting time wins"
             }
         ],
         id: "race"
@@ -63,7 +70,7 @@ export const categories: GameCategory[] = [
             {
                 name: "Classic",
                 desc: "Just the classic game",
-                link: "/play/classic/",
+                link: "/play/classic/?mode=classic",
                 id: "classic",
                 winDesc: "You win if the bus stops"
             }
