@@ -291,6 +291,12 @@ function TripMapCard({ trip, mode, time, bet, speed }: { trip: APITripWithRouteA
                     {secondsToTime(score(mode, trip, shape, time))}
                 </div>
             </>}
+            {mode == "doors_opened" && <>
+                <h2 className="w-full text-center text-lg font-round">Doors opened</h2>
+                <div className="w-full text-center text-2xl font-medium font-round text-blue">
+                    {score(mode, trip, shape, time)}
+                </div>
+            </>}
         </div>
     </Card>
 }

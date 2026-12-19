@@ -38,7 +38,6 @@ export async function isDailyBonusClaimed(): Promise<boolean | null> {
             date: dateToDateString(new Date())
         },
     })
-    console.log(bonus)
     return !!bonus
 }
 function dateToDateString(d: Date) {

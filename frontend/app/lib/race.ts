@@ -7,7 +7,8 @@ export type RaceModeScore = { type: "event", score: (e: APIEvent[]) => number, f
 
 const modeScoreFunctions: Record<RaceType, RaceModeScore> = {
     stop_count: { type: "event", score: (e) => e.filter(a => a.eventType == "ars").length, filter: (e) => [e.filter(a => a.eventType == "ars"), e.filter(a => a.eventType == "pas")] },
-    tlp_accepted: { type: "event", score: (e) => e.filter(a => a.eventType == "tla").length, filter: (e) => [e.filter(a => a.eventType == "tla" && a.trafficLightAcknowledged), e.filter(a => a.eventType == "tla" && !a.trafficLightAcknowledged)] },
+    tlp_accepted: { type: "event", score: (e) => e.filter(a => a.eventType == "tla" && a.trafficLightAcknowledged).length, filter: (e) => [e.filter(a => a.eventType == "tla" && a.trafficLightAcknowledged), e.filter(a => a.eventType == "tla" && !a.trafficLightAcknowledged)] },
+    doors_opened: { type: "event", score: (e) => e.filter(a => a.eventType == "doo").length, filter: (e) => [e.filter(a => a.eventType == "doo"), []] },
     total_delay: { type: "shape", score: (s) => Math.round(s[s.length - 1]?.delay / 60), filter: (s, ns) => [[s[0], (s.length == ns.length ? s[s.length - 1] : s[0])], []] },
     total_wait: {
         type: "shape", score: (s) => s.reduce<{ totalTime: number, lastTimeStamp: null | number }>((p, c) => {

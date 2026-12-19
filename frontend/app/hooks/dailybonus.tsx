@@ -31,7 +31,6 @@ export function DailyBonusProvider({ children }: DailyBonusProviderProps) {
   const { updateBalance } = useBalance()
 
   useEffect(() => {
-    console.log(state.claimed, claimed)
     if (state.claimed && !claimed) {
       closeModal()
       setClaimed(state.claimed)

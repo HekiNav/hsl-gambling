@@ -54,11 +54,11 @@ export const categories: GameCategory[] = [
                 winDesc: "The vehicle with the MOST waiting time wins"
             },
             {
-                name: "Waiting time",
-                desc: "Bet on which vehicle spends more time waiting (not moving)",
-                link: "/play/race/?mode=total_wait",
-                id: "total_wait",
-                winDesc: "The vehicle with the MOST waiting time wins"
+                name: "Doors opened",
+                desc: "Bet on which vehicle opens it's doors more times",
+                link: "/play/race/?mode=doors_opened",
+                id: "doors_opened",
+                winDesc: "The vehicle with the MOST doors opened time wins"
             }
         ],
         id: "race"

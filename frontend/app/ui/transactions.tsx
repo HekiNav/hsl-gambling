@@ -15,7 +15,6 @@ export default function TransactionView({ transactions }: { transactions: Transa
             {...transactions.map((t, i) => {
                 const lastTransaction = i != 0 && transactions[i - 1]
                 const nextTransaction = i != transactions.length - 1 && transactions[i + 1]
-                console.log(lastTransaction && Math.floor(lastTransaction.timestamp.getTime() / DAY), Math.floor(t.timestamp.getTime() / DAY))
 
                 return <>
                     {(i == 0 || (lastTransaction && Math.floor(lastTransaction.timestamp.getTime() / DAY) !== Math.floor(t.timestamp.getTime() / DAY))) && <>

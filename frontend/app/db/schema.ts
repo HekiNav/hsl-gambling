@@ -3,7 +3,7 @@ import { Role } from "../lib/defs";
 
 export type GameState = "complete" | "in_progress"
 export type TransactionType = "user_transfer" | "bet" | "payout" | "daily_bonus" | "admin_grant" | "initial_balance"
-export type RaceType = "stop_count" | "total_delay" | "total_wait" | "tlp_accepted"
+export type RaceType = "stop_count" | "total_delay" | "total_wait" | "tlp_accepted" | "doors_opened"
 export type ClassicType = "classic"
 
 export const usersTable = sqliteTable("users_table", {
